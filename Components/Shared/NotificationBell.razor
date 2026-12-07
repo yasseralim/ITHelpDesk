@@ -1,0 +1,116 @@
+@implements IDisposable
+@inject INotificationService NotificationService
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> L
+
+<div class="notif-bell-wrapper">
+    <FluentButton Appearance="Appearance.Stealth"
+                  OnClick="TogglePopover"
+                  Style="color: white; position: relative;"
+                  Title="@L["Notifications"]">
+        <FluentIcon Value="@(new Icons.Regular.Size20.Alert())" Color="Color.FillInverse" />
+        @if (_unreadCount > 0)
+        {
+            <span class="notif-badge">@(_unreadCount > 99 ? "99+" : _unreadCount.ToString())</span>
+        }
+    </FluentButton>
+
+    @if (_open)
+    {
+        <div class="notif-dropdown">
+            <div class="notif-dropdown-header">
+                <strong>@L["Notifications"]</strong>
+                @if (_unreadCount > 0)
+                {
+                    <button type="button" class="link-btn" @onclick="MarkAllReadAsync">@L["MarkAllRead"]</button>
+                }
+            </div>
+            <div class="notif-dropdown-list">
+                @if (_items.Count == 0)
+                {
+                    <div class="notif-empty">@L["NoData"]</div>
+                }
+                else
+                {
+                    @foreach (var n in _items)
+                    {
+                        <div class="notif-item @(n.IsRead ? "" : "unread")" @onclick="() => OpenNotificationAsync(n)">
+                            <div class="notif-title">@n.Title</div>
+                            <div class="notif-msg">@n.Message</div>
+                            <div class="notif-time">@n.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div>
+                        </div>
+                    }
+                }
+            </div>
+            <div class="notif-dropdown-footer">
+                <a href="/notifications" @onclick="() => _open = false">@L["View"] @L["All"]</a>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private int _unreadCount;
+    private bool _open;
+    private List<NotificationVm> _items = new();
+    private System.Threading.Timer? _pollTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshCountAsync();
+        // Lightweight periodic poll every 45 seconds without unnecessary DB load
+        _pollTimer = new System.Threading.Timer(async _ =>
+        {
+            try
+            {
+                await RefreshCountAsync();
+                await InvokeAsync(StateHasChanged);
+            }
+            catch
+            {
+                // Ignore transient circuit errors
+            }
+        }, null, TimeSpan.FromSeconds(45), TimeSpan.FromSeconds(45));
+    }
+
+    private async Task RefreshCountAsync()
+    {
+        _unreadCount = await NotificationService.GetUnreadCountAsync();
+    }
+
+    private async Task TogglePopover()
+    {
+        _open = !_open;
+        if (_open)
+        {
+            _items = await NotificationService.GetMyNotificationsAsync(unreadOnly: false, take: 10);
+        }
+    }
+
+    private async Task OpenNotificationAsync(NotificationVm item)
+    {
+        if (!item.IsRead)
+        {
+            await NotificationService.MarkAsReadAsync(item.Id);
+            item.IsRead = true;
+            _unreadCount = Math.Max(0, _unreadCount - 1);
+        }
+        _open = false;
+        if (item.TicketId.HasValue)
+        {
+            Navigation.NavigateTo($"/tickets/{item.TicketId.Value}");
+        }
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        await NotificationService.MarkAllAsReadAsync();
+        _unreadCount = 0;
+        foreach (var i in _items) i.IsRead = true;
+    }
+
+    public void Dispose()
+    {
+        _pollTimer?.Dispose();
+    }
+}

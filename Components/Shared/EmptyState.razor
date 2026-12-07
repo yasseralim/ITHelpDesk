@@ -1,0 +1,10 @@
+@inject IStringLocalizer<SharedResource> L
+
+<div class="empty-state">
+    <FluentIcon Value="@(new Icons.Regular.Size24.DocumentSearch())" Width="48px" Color="Color.Neutral" />
+    <p>@(Message ?? L["NoData"])</p>
+</div>
+
+@code {
+    [Parameter] public string? Message { get; set; }
+}

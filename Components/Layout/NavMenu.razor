@@ -1,0 +1,75 @@
+@inject IStringLocalizer<SharedResource> L
+
+<div class="navmenu">
+    <FluentNavMenu Id="main-nav" Width="250" Collapsible="true" Title="@L["AppTitle"]">
+        <AuthorizeView>
+            <Authorized>
+                <FluentNavLink Href="/" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.Home())">
+                    @L["Dashboard"]
+                </FluentNavLink>
+                <FluentNavLink Href="/tickets/create" Icon="@(new Icons.Regular.Size20.AddCircle())">
+                    @L["CreateTicket"]
+                </FluentNavLink>
+                <FluentNavLink Href="/tickets/my" Icon="@(new Icons.Regular.Size20.TicketDiagonal())">
+                    @L["MyTickets"]
+                </FluentNavLink>
+            </Authorized>
+        </AuthorizeView>
+
+        <AuthorizeView Roles="Admin,ITSupervisor,SupportAgent">
+            <Authorized>
+                <FluentDivider Style="margin: 8px 0;" />
+                <FluentNavLink Href="/support-dashboard" Icon="@(new Icons.Regular.Size20.DataTrending())">
+                    @L["SupportDashboard"]
+                </FluentNavLink>
+                <FluentNavLink Href="/tickets/all" Icon="@(new Icons.Regular.Size20.List())">
+                    @L["AllTickets"]
+                </FluentNavLink>
+            </Authorized>
+        </AuthorizeView>
+
+        <AuthorizeView Roles="Admin,ITSupervisor">
+            <Authorized>
+                <FluentNavLink Href="/tickets/unassigned" Icon="@(new Icons.Regular.Size20.PersonQuestionMark())">
+                    @L["UnassignedTickets"]
+                </FluentNavLink>
+                <FluentNavLink Href="/support-team" Icon="@(new Icons.Regular.Size20.PeopleTeam())">
+                    @L["SupportTeam"]
+                </FluentNavLink>
+                <FluentNavLink Href="/reports" Icon="@(new Icons.Regular.Size20.ChartMultiple())">
+                    @L["Reports"]
+                </FluentNavLink>
+            </Authorized>
+        </AuthorizeView>
+
+        <AuthorizeView Roles="Admin">
+            <Authorized>
+                <FluentDivider Style="margin: 8px 0;" />
+                <FluentNavLink Href="/employees" Icon="@(new Icons.Regular.Size20.People())">
+                    @L["UsersManagement"]
+                </FluentNavLink>
+                <FluentNavLink Href="/departments" Icon="@(new Icons.Regular.Size20.Building())">
+                    @L["Departments"]
+                </FluentNavLink>
+                <FluentNavLink Href="/categories" Icon="@(new Icons.Regular.Size20.Tag())">
+                    @L["Categories"]
+                </FluentNavLink>
+                <FluentNavLink Href="/settings" Icon="@(new Icons.Regular.Size20.Settings())">
+                    @L["Settings"]
+                </FluentNavLink>
+            </Authorized>
+        </AuthorizeView>
+
+        <AuthorizeView>
+            <Authorized>
+                <FluentDivider Style="margin: 8px 0;" />
+                <FluentNavLink Href="/notifications" Icon="@(new Icons.Regular.Size20.Alert())">
+                    @L["Notifications"]
+                </FluentNavLink>
+                <FluentNavLink Href="/account/profile" Icon="@(new Icons.Regular.Size20.Person())">
+                    @L["Profile"]
+                </FluentNavLink>
+            </Authorized>
+        </AuthorizeView>
+    </FluentNavMenu>
+</div>

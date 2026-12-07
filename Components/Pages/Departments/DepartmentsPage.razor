@@ -1,0 +1,86 @@
+@page "/departments"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireAdmin)]
+@inject IDepartmentService DepartmentService
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["Departments"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["Departments"]</h1>
+</div>
+
+@if (!string.IsNullOrEmpty(_message)) { <div class="alert-box alert-success">@_message</div> }
+@if (!string.IsNullOrEmpty(_error)) { <div class="alert-box alert-danger">@_error</div> }
+
+<div class="card-panel">
+    <EditForm Model="_model" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <div class="filter-bar">
+            <div style="min-width:160px;">
+                <label style="font-size:0.8rem;">Code *</label>
+                <InputText @bind-Value="_model.DepartmentCode" class="form-control" />
+            </div>
+            <div style="flex:1; min-width:220px;">
+                <label style="font-size:0.8rem;">@L["Department"] *</label>
+                <InputText @bind-Value="_model.DepartmentName" class="form-control" />
+            </div>
+            <button type="submit" class="btn-primary-solid">@L["Save"]</button>
+            @if (_model.Id > 0)
+            {
+                <button type="button" class="btn-secondary-outline" @onclick="() => _model = new()">@L["Cancel"]</button>
+            }
+        </div>
+    </EditForm>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>@L["Department"]</th>
+                <th>@L["Status"]</th>
+                <th>@L["Actions"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var d in _items)
+            {
+                <tr>
+                    <td><strong>@d.DepartmentCode</strong></td>
+                    <td>@d.DepartmentName</td>
+                    <td><span class="badge @(d.IsActive ? "badge-success" : "badge-danger")">@(d.IsActive ? L["Active"] : L["Inactive"])</span></td>
+                    <td style="display:flex; gap:0.4rem;">
+                        <button type="button" class="btn-secondary-outline" style="padding:0.2rem 0.5rem; font-size:0.8rem;" @onclick="() => Edit(d)">@L["Edit"]</button>
+                        <button type="button" class="btn-secondary-outline" style="padding:0.2rem 0.5rem; font-size:0.8rem;" @onclick="() => ToggleAsync(d.Id)">@(d.IsActive ? L["Inactive"] : L["Active"])</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<DepartmentVm> _items = new();
+    private DepartmentVm _model = new();
+    private string? _message;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private async Task LoadAsync() => _items = await DepartmentService.GetAllAsync();
+
+    private void Edit(DepartmentVm d) => _model = new DepartmentVm { Id = d.Id, DepartmentCode = d.DepartmentCode, DepartmentName = d.DepartmentName, IsActive = d.IsActive };
+
+    private async Task SaveAsync()
+    {
+        _message = null; _error = null;
+        var res = await DepartmentService.SaveAsync(_model);
+        if (res.Succeeded) { _message = L["SavedSuccessfully"]; _model = new(); await LoadAsync(); }
+        else _error = res.ErrorMessage;
+    }
+
+    private async Task ToggleAsync(int id)
+    {
+        await DepartmentService.ToggleActiveAsync(id);
+        await LoadAsync();
+    }
+}

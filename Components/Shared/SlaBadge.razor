@@ -1,0 +1,23 @@
+@inject IStringLocalizer<SharedResource> L
+
+<span class="badge @CssClass">@DisplayText</span>
+
+@code {
+    [Parameter] public string StatusCode { get; set; } = "OnTrack";
+
+    private string DisplayText => StatusCode switch
+    {
+        "Breached" => L["SlaBreached"],
+        "AtRisk" => L["SlaAtRisk"],
+        "Met" => L["SlaMet"],
+        _ => L["SlaOnTrack"]
+    };
+
+    private string CssClass => StatusCode switch
+    {
+        "Breached" => "badge-danger",
+        "AtRisk" => "badge-warning",
+        "Met" => "badge-success",
+        _ => "badge-info"
+    };
+}

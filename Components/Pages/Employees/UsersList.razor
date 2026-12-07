@@ -1,0 +1,248 @@
+@page "/employees"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireAdmin)]
+@inject IUserManagementService UserService
+@inject IDepartmentService DepartmentService
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["UsersManagement"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["UsersManagement"]</h1>
+    <button type="button" class="btn-primary-solid" @onclick="OpenCreate">+ @L["AddNew"]</button>
+</div>
+
+@if (!string.IsNullOrEmpty(_message))
+{
+    <div class="alert-box alert-success">@_message</div>
+}
+@if (!string.IsNullOrEmpty(_error))
+{
+    <div class="alert-box alert-danger">@_error</div>
+}
+
+@if (_showCreate)
+{
+    <div class="card-panel">
+        <h3>@L["AddNew"]</h3>
+        <EditForm Model="_createModel" OnValidSubmit="CreateUserAsync">
+            <DataAnnotationsValidator />
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.8rem;">
+                <div class="form-group">
+                    <label>@L["FullName"] *</label>
+                    <InputText @bind-Value="_createModel.FullName" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>@L["UserName"] *</label>
+                    <InputText @bind-Value="_createModel.UserName" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>@L["Email"] *</label>
+                    <InputText @bind-Value="_createModel.Email" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>@L["EmployeeCode"]</label>
+                    <InputText @bind-Value="_createModel.EmployeeCode" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>@L["Department"]</label>
+                    <InputSelect @bind-Value="_createModel.DepartmentId" class="form-control">
+                        <option value="">--</option>
+                        @foreach (var d in _departments)
+                        {
+                            <option value="@d.Id">@d.DepartmentName</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="form-group">
+                    <label>@L["Role"] *</label>
+                    <InputSelect @bind-Value="_createModel.Role" class="form-control">
+                        @foreach (var r in AppRoles.All)
+                        {
+                            <option value="@r">@r</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="form-group">
+                    <label>@L["Password"] *</label>
+                    <InputText type="password" @bind-Value="_createModel.Password" class="form-control" />
+                </div>
+            </div>
+            <div style="display:flex; gap:0.6rem;">
+                <button type="submit" class="btn-primary-solid">@L["Save"]</button>
+                <button type="button" class="btn-secondary-outline" @onclick="() => _showCreate = false">@L["Cancel"]</button>
+            </div>
+        </EditForm>
+    </div>
+}
+
+@if (_editModel is not null)
+{
+    <div class="card-panel">
+        <h3>@L["Edit"] — @_editModel.FullName</h3>
+        <EditForm Model="_editModel" OnValidSubmit="UpdateUserAsync">
+            <DataAnnotationsValidator />
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.8rem;">
+                <div class="form-group">
+                    <label>@L["FullName"] *</label>
+                    <InputText @bind-Value="_editModel.FullName" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>@L["Email"] *</label>
+                    <InputText @bind-Value="_editModel.Email" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>@L["EmployeeCode"]</label>
+                    <InputText @bind-Value="_editModel.EmployeeCode" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label>@L["Department"]</label>
+                    <InputSelect @bind-Value="_editModel.DepartmentId" class="form-control">
+                        <option value="">--</option>
+                        @foreach (var d in _departments)
+                        {
+                            <option value="@d.Id">@d.DepartmentName</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="form-group">
+                    <label>@L["Role"] *</label>
+                    <InputSelect @bind-Value="_editModel.Role" class="form-control">
+                        @foreach (var r in AppRoles.All)
+                        {
+                            <option value="@r">@r</option>
+                        }
+                    </InputSelect>
+                </div>
+            </div>
+            <div style="display:flex; gap:0.6rem;">
+                <button type="submit" class="btn-primary-solid">@L["Save"]</button>
+                <button type="button" class="btn-secondary-outline" @onclick="() => _editModel = null">@L["Cancel"]</button>
+            </div>
+        </EditForm>
+    </div>
+}
+
+<div class="card-panel">
+    <div class="filter-bar">
+        <input class="form-control" style="max-width:260px;" @bind="_search" placeholder="@L["Search"]" />
+        <select class="form-control" style="max-width:170px;" @bind="_roleFilter">
+            <option value="">@L["All"]</option>
+            @foreach (var r in AppRoles.All)
+            {
+                <option value="@r">@r</option>
+            }
+        </select>
+        <button type="button" class="btn-primary-solid" @onclick="LoadAsync">@L["Filter"]</button>
+    </div>
+
+    @if (_loading)
+    {
+        <FluentProgressRing />
+    }
+    else
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@L["FullName"]</th>
+                    <th>@L["UserName"]</th>
+                    <th>@L["Email"]</th>
+                    <th>@L["EmployeeCode"]</th>
+                    <th>@L["Department"]</th>
+                    <th>@L["Role"]</th>
+                    <th>@L["Status"]</th>
+                    <th>@L["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in _users.Items)
+                {
+                    <tr>
+                        <td><strong>@u.FullName</strong></td>
+                        <td>@u.UserName</td>
+                        <td>@u.Email</td>
+                        <td>@(u.EmployeeCode ?? "-")</td>
+                        <td>@(u.DepartmentName ?? "-")</td>
+                        <td><span class="badge badge-info">@u.Role</span></td>
+                        <td><span class="badge @(u.IsActive ? "badge-success" : "badge-danger")">@(u.IsActive ? L["Active"] : L["Inactive"])</span></td>
+                        <td style="display:flex; gap:0.4rem;">
+                            <button type="button" class="btn-secondary-outline" style="padding:0.2rem 0.5rem; font-size:0.8rem;" @onclick="() => StartEdit(u)">@L["Edit"]</button>
+                            <button type="button" class="btn-secondary-outline" style="padding:0.2rem 0.5rem; font-size:0.8rem;" @onclick="() => ToggleActiveAsync(u.Id)">
+                                @(u.IsActive ? L["Inactive"] : L["Active"])
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private bool _loading = true;
+    private PagedResult<UserVm> _users = new();
+    private List<DepartmentVm> _departments = new();
+    private string? _search;
+    private string? _roleFilter;
+    private bool _showCreate;
+    private CreateUserVm _createModel = new();
+    private EditUserVm? _editModel;
+    private string? _message;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _departments = await DepartmentService.GetAllAsync(activeOnly: true);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _users = await UserService.GetUsersAsync(_search, _roleFilter, null, 1, 50);
+        _loading = false;
+    }
+
+    private void OpenCreate() { _createModel = new(); _showCreate = true; _editModel = null; }
+
+    private void StartEdit(UserVm u)
+    {
+        _showCreate = false;
+        _editModel = new EditUserVm
+        {
+            Id = u.Id,
+            FullName = u.FullName,
+            Email = u.Email,
+            EmployeeCode = u.EmployeeCode,
+            DepartmentId = u.DepartmentId,
+            Role = u.Role,
+            IsActive = u.IsActive
+        };
+    }
+
+    private async Task CreateUserAsync()
+    {
+        _message = null; _error = null;
+        var res = await UserService.CreateUserAsync(_createModel);
+        if (res.Succeeded) { _message = L["SavedSuccessfully"]; _showCreate = false; await LoadAsync(); }
+        else _error = res.ErrorMessage;
+    }
+
+    private async Task UpdateUserAsync()
+    {
+        if (_editModel is null) return;
+        _message = null; _error = null;
+        var res = await UserService.UpdateUserAsync(_editModel);
+        if (res.Succeeded) { _message = L["SavedSuccessfully"]; _editModel = null; await LoadAsync(); }
+        else _error = res.ErrorMessage;
+    }
+
+    private async Task ToggleActiveAsync(string id)
+    {
+        _message = null; _error = null;
+        var res = await UserService.ToggleUserActiveAsync(id);
+        if (res.Succeeded) { _message = L["SavedSuccessfully"]; await LoadAsync(); }
+        else _error = res.ErrorMessage;
+    }
+}

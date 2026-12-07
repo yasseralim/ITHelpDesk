@@ -1,0 +1,130 @@
+@page "/account/login"
+@layout EmptyLayout
+@using System.ComponentModel.DataAnnotations
+@using IThelp.Models.Identity
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Localization
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> L
+@inject ILogger<Login> Logger
+
+<PageTitle>@L["Login"] - @L["AppTitle"]</PageTitle>
+
+<div class="auth-card">
+    <div style="text-align: center; margin-bottom: 1.5rem;">
+        <h2 style="margin: 0 0 0.25rem 0; color: #0f4c81;">@L["AppTitle"]</h2>
+        <p style="margin: 0; color: #64748b; font-size: 0.9rem;">@L["AppSubtitle"]</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <div class="alert-box alert-danger">@_errorMessage</div>
+    }
+    @if (Reason == "inactive")
+    {
+        <div class="alert-box alert-danger">@L["AccountInactive"]</div>
+    }
+
+    <EditForm Model="Input" method="post" OnValidSubmit="LoginUserAsync" FormName="login">
+        <DataAnnotationsValidator />
+
+        <div class="form-group">
+            <label for="login-identifier">@L["UsernameOrEmail"]</label>
+            <InputText id="login-identifier" @bind-Value="Input.Identifier" class="form-control" autocomplete="username" />
+            <ValidationMessage For="() => Input.Identifier" />
+        </div>
+
+        <div class="form-group">
+            <label for="login-password">@L["Password"]</label>
+            <InputText id="login-password" type="password" @bind-Value="Input.Password" class="form-control" autocomplete="current-password" />
+            <ValidationMessage For="() => Input.Password" />
+        </div>
+
+        <div class="form-group" style="display:flex; justify-content:space-between; align-items:center;">
+            <label style="display:inline-flex; align-items:center; gap:0.4rem; margin:0; font-weight:normal;">
+                <InputCheckbox @bind-Value="Input.RememberMe" />
+                @L["RememberMe"]
+            </label>
+            <a href="/account/forgot-password" style="font-size:0.85rem;">@L["ForgotPassword"]</a>
+        </div>
+
+        <button type="submit" class="btn-primary-solid" style="width:100%; justify-content:center; padding:0.7rem;">
+            @L["Login"]
+        </button>
+    </EditForm>
+</div>
+
+@code {
+    private string? _errorMessage;
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm] private LoginInputModel Input { get; set; } = new();
+
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery] private string? Reason { get; set; }
+
+    private async Task LoginUserAsync()
+    {
+        var identifier = Input.Identifier.Trim();
+        var user = identifier.Contains('@')
+            ? await UserManager.FindByEmailAsync(identifier)
+            : await UserManager.FindByNameAsync(identifier);
+
+        if (user is null)
+        {
+            _errorMessage = L["InvalidLogin"];
+            return;
+        }
+
+        if (!user.IsActive)
+        {
+            _errorMessage = L["AccountInactive"];
+            Logger.LogWarning("Blocked login attempt for inactive account {UserId}", user.Id);
+            return;
+        }
+
+        var result = await SignInManager.PasswordSignInAsync(
+            user.UserName!,
+            Input.Password,
+            Input.RememberMe,
+            lockoutOnFailure: true);
+
+        if (result.Succeeded)
+        {
+            // Apply user's preferred language cookie
+            var lang = CultureHelper.SupportedCultures.Contains(user.PreferredLanguage)
+                ? user.PreferredLanguage
+                : CultureHelper.ArabicCulture;
+
+            HttpContext.Response.Cookies.Append(
+                CookieRequestCultureProvider.DefaultCookieName,
+                CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(lang)),
+                new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, SameSite = SameSiteMode.Lax });
+
+            var target = !string.IsNullOrWhiteSpace(ReturnUrl) && Uri.IsWellFormedUriString(ReturnUrl, UriKind.Relative)
+                ? ReturnUrl
+                : "/";
+
+            Navigation.NavigateTo(target, forceLoad: true);
+        }
+        else if (result.IsLockedOut)
+        {
+            _errorMessage = L["AccountLockedOut"];
+            Logger.LogWarning("Account {UserId} locked out.", user.Id);
+        }
+        else
+        {
+            _errorMessage = L["InvalidLogin"];
+        }
+    }
+
+    private sealed class LoginInputModel
+    {
+        [Required] public string Identifier { get; set; } = "";
+        [Required] public string Password { get; set; } = "";
+        public bool RememberMe { get; set; }
+    }
+}

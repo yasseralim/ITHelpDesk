@@ -1,0 +1,68 @@
+@page "/settings"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireAdmin)]
+@inject ISystemSettingService SettingService
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["Settings"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["Settings"]</h1>
+</div>
+
+@if (!string.IsNullOrEmpty(_message)) { <div class="alert-box alert-success">@_message</div> }
+
+<div class="card-panel">
+    @if (_loading)
+    {
+        <FluentProgressRing />
+    }
+    else
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Key</th>
+                    <th>@L["Description"]</th>
+                    <th>Value</th>
+                    <th>@L["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in _settings)
+                {
+                    <tr>
+                        <td><code>@s.SettingKey</code></td>
+                        <td><small>@s.Description</small></td>
+                        <td><input class="form-control" @bind="s.SettingValue" /></td>
+                        <td>
+                            <button type="button" class="btn-primary-solid" style="padding:0.3rem 0.75rem; font-size:0.82rem;"
+                                    @onclick="() => SaveSettingAsync(s)">
+                                @L["Save"]
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private bool _loading = true;
+    private List<SystemSettingVm> _settings = new();
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _settings = await SettingService.GetAllAsync();
+        _loading = false;
+    }
+
+    private async Task SaveSettingAsync(SystemSettingVm s)
+    {
+        _message = null;
+        var res = await SettingService.UpdateSettingAsync(s.SettingKey, s.SettingValue);
+        if (res.Succeeded) _message = L["SavedSuccessfully"];
+    }
+}

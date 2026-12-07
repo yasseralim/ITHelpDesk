@@ -1,0 +1,22 @@
+<span class="badge @CssClass">@DisplayText</span>
+
+@code {
+    [Parameter, EditorRequired] public string Code { get; set; } = "";
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? NameAr { get; set; }
+
+    private string DisplayText => CultureHelper.IsArabic
+        ? (!string.IsNullOrEmpty(NameAr) ? NameAr : Code)
+        : (!string.IsNullOrEmpty(Name) ? Name : Code);
+
+    private string CssClass => Code switch
+    {
+        TicketStatusCodes.New => "badge-info",
+        TicketStatusCodes.Assigned => "badge-purple",
+        TicketStatusCodes.InProgress => "badge-primary",
+        TicketStatusCodes.Pending => "badge-warning",
+        TicketStatusCodes.Resolved => "badge-success",
+        TicketStatusCodes.Closed => "badge-neutral",
+        _ => "badge-neutral"
+    };
+}

@@ -1,0 +1,71 @@
+@page "/notifications"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject INotificationService NotificationService
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["Notifications"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["Notifications"]</h1>
+    <button type="button" class="btn-secondary-outline" @onclick="MarkAllAsync">@L["MarkAllRead"]</button>
+</div>
+
+<div class="card-panel">
+    @if (_loading)
+    {
+        <FluentProgressRing />
+    }
+    else if (_items.Count == 0)
+    {
+        <EmptyState />
+    }
+    else
+    {
+        @foreach (var n in _items)
+        {
+            <div class="notif-item @(n.IsRead ? "" : "unread")" @onclick="() => OpenAsync(n)">
+                <div style="display:flex; justify-content:space-between;">
+                    <strong class="notif-title">@n.Title</strong>
+                    <small class="notif-time">@n.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</small>
+                </div>
+                <div class="notif-msg">@n.Message</div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private bool _loading = true;
+    private List<NotificationVm> _items = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _items = await NotificationService.GetMyNotificationsAsync(unreadOnly: false, take: 100);
+        _loading = false;
+    }
+
+    private async Task OpenAsync(NotificationVm item)
+    {
+        if (!item.IsRead)
+            await NotificationService.MarkAsReadAsync(item.Id);
+
+        if (item.TicketId.HasValue)
+            Navigation.NavigateTo($"/tickets/{item.TicketId.Value}");
+        else
+            await LoadAsync();
+    }
+
+    private async Task MarkAllAsync()
+    {
+        await NotificationService.MarkAllAsReadAsync();
+        await LoadAsync();
+    }
+}

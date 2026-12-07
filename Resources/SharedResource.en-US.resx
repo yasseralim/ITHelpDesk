@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>IT HelpDesk System</value></data>
+  <data name="AppSubtitle" xml:space="preserve"><value>Internal IT Support &amp; Ticket Management</value></data>
+  <data name="Dashboard" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="SupportDashboard" xml:space="preserve"><value>Support Dashboard</value></data>
+  <data name="MyTickets" xml:space="preserve"><value>My Tickets</value></data>
+  <data name="CreateTicket" xml:space="preserve"><value>Create Ticket</value></data>
+  <data name="AllTickets" xml:space="preserve"><value>All Tickets</value></data>
+  <data name="UnassignedTickets" xml:space="preserve"><value>Unassigned Tickets</value></data>
+  <data name="SupportTeam" xml:space="preserve"><value>Support Team</value></data>
+  <data name="UsersManagement" xml:space="preserve"><value>Users Management</value></data>
+  <data name="Departments" xml:space="preserve"><value>Departments</value></data>
+  <data name="Categories" xml:space="preserve"><value>Categories</value></data>
+  <data name="Reports" xml:space="preserve"><value>Reports</value></data>
+  <data name="Settings" xml:space="preserve"><value>System Settings</value></data>
+  <data name="Notifications" xml:space="preserve"><value>Notifications</value></data>
+  <data name="Profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="ChangePassword" xml:space="preserve"><value>Change Password</value></data>
+  <data name="Login" xml:space="preserve"><value>Sign In</value></data>
+  <data name="Logout" xml:space="preserve"><value>Sign Out</value></data>
+  <data name="ForgotPassword" xml:space="preserve"><value>Forgot Password?</value></data>
+  <data name="ResetPassword" xml:space="preserve"><value>Reset Password</value></data>
+  <data name="UsernameOrEmail" xml:space="preserve"><value>Username or Email</value></data>
+  <data name="Password" xml:space="preserve"><value>Password</value></data>
+  <data name="RememberMe" xml:space="preserve"><value>Remember me</value></data>
+  <data name="TotalTickets" xml:space="preserve"><value>Total Tickets</value></data>
+  <data name="MyTotalTickets" xml:space="preserve"><value>My Total Tickets</value></data>
+  <data name="NewTickets" xml:space="preserve"><value>New</value></data>
+  <data name="AssignedTickets" xml:space="preserve"><value>Assigned</value></data>
+  <data name="InProgressTickets" xml:space="preserve"><value>In Progress</value></data>
+  <data name="PendingTickets" xml:space="preserve"><value>Pending</value></data>
+  <data name="ResolvedTickets" xml:space="preserve"><value>Resolved</value></data>
+  <data name="ClosedTickets" xml:space="preserve"><value>Closed</value></data>
+  <data name="CriticalTickets" xml:space="preserve"><value>Critical</value></data>
+  <data name="OverdueTickets" xml:space="preserve"><value>Overdue (SLA)</value></data>
+  <data name="TicketNumber" xml:space="preserve"><value>Ticket #</value></data>
+  <data name="Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Category" xml:space="preserve"><value>Category</value></data>
+  <data name="Priority" xml:space="preserve"><value>Priority</value></data>
+  <data name="Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Requester" xml:space="preserve"><value>Requester</value></data>
+  <data name="AssignedAgent" xml:space="preserve"><value>Assigned Agent</value></data>
+  <data name="Unassigned" xml:space="preserve"><value>Unassigned</value></data>
+  <data name="CreatedAt" xml:space="preserve"><value>Created</value></data>
+  <data name="UpdatedAt" xml:space="preserve"><value>Last Update</value></data>
+  <data name="Actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="View" xml:space="preserve"><value>View</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Submit" xml:space="preserve"><value>Submit</value></data>
+  <data name="Search" xml:space="preserve"><value>Search...</value></data>
+  <data name="Filter" xml:space="preserve"><value>Filter</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="All" xml:space="preserve"><value>All</value></data>
+  <data name="Assign" xml:space="preserve"><value>Assign Agent</value></data>
+  <data name="Reassign" xml:space="preserve"><value>Reassign</value></data>
+  <data name="Comments" xml:space="preserve"><value>Conversation &amp; Comments</value></data>
+  <data name="AddComment" xml:space="preserve"><value>Post Reply</value></data>
+  <data name="InternalNote" xml:space="preserve"><value>Internal Note (hidden from employee)</value></data>
+  <data name="InternalBadge" xml:space="preserve"><value>Internal</value></data>
+  <data name="Attachments" xml:space="preserve"><value>Attachments</value></data>
+  <data name="UploadAttachment" xml:space="preserve"><value>Upload Attachment</value></data>
+  <data name="Download" xml:space="preserve"><value>Download</value></data>
+  <data name="History" xml:space="preserve"><value>Change History</value></data>
+  <data name="AssignmentHistory" xml:space="preserve"><value>Assignment History</value></data>
+  <data name="SlaStatus" xml:space="preserve"><value>SLA Status</value></data>
+  <data name="SlaOnTrack" xml:space="preserve"><value>On Track</value></data>
+  <data name="SlaAtRisk" xml:space="preserve"><value>At Risk</value></data>
+  <data name="SlaBreached" xml:space="preserve"><value>Breached</value></data>
+  <data name="SlaMet" xml:space="preserve"><value>Met</value></data>
+  <data name="ResponseDue" xml:space="preserve"><value>Response Due</value></data>
+  <data name="ResolutionDue" xml:space="preserve"><value>Resolution Due</value></data>
+  <data name="MarkAllRead" xml:space="preserve"><value>Mark All Read</value></data>
+  <data name="NoData" xml:space="preserve"><value>No records to display</value></data>
+  <data name="Loading" xml:space="preserve"><value>Loading...</value></data>
+  <data name="AccessDenied" xml:space="preserve"><value>You do not have permission to access this resource.</value></data>
+  <data name="InvalidLogin" xml:space="preserve"><value>Invalid credentials or account is deactivated.</value></data>
+  <data name="AccountLockedOut" xml:space="preserve"><value>Account temporarily locked due to repeated failed attempts.</value></data>
+  <data name="AccountInactive" xml:space="preserve"><value>This account is deactivated. Please contact IT Administration.</value></data>
+  <data name="ExportExcel" xml:space="preserve"><value>Export Excel</value></data>
+  <data name="ExportPdf" xml:space="preserve"><value>Export PDF</value></data>
+  <data name="FromDate" xml:space="preserve"><value>From Date</value></data>
+  <data name="ToDate" xml:space="preserve"><value>To Date</value></data>
+  <data name="Department" xml:space="preserve"><value>Department</value></data>
+  <data name="Role" xml:space="preserve"><value>Role</value></data>
+  <data name="FullName" xml:space="preserve"><value>Full Name</value></data>
+  <data name="UserName" xml:space="preserve"><value>Username</value></data>
+  <data name="Email" xml:space="preserve"><value>Email</value></data>
+  <data name="EmployeeCode" xml:space="preserve"><value>Employee Code</value></data>
+  <data name="Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="AddNew" xml:space="preserve"><value>Add New</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="RecentTickets" xml:space="preserve"><value>Recent Tickets</value></data>
+  <data name="AvgResponseHours" xml:space="preserve"><value>Avg Response (hrs)</value></data>
+  <data name="AvgResolutionHours" xml:space="preserve"><value>Avg Resolution (hrs)</value></data>
+  <data name="AgentPerformance" xml:space="preserve"><value>Support Agent Performance</value></data>
+  <data name="ByStatus" xml:space="preserve"><value>By Status</value></data>
+  <data name="ByPriority" xml:space="preserve"><value>By Priority</value></data>
+  <data name="ByCategory" xml:space="preserve"><value>By Category</value></data>
+  <data name="ReopenedTickets" xml:space="preserve"><value>Reopened</value></data>
+  <data name="OpenTickets" xml:space="preserve"><value>Open</value></data>
+  <data name="ConcurrencyConflict" xml:space="preserve"><value>This ticket was modified by another user. Please refresh and try again.</value></data>
+  <data name="SavedSuccessfully" xml:space="preserve"><value>Saved successfully.</value></data>
+  <data name="ErrorOccurred" xml:space="preserve"><value>An unexpected error occurred. Please try again later.</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Page" xml:space="preserve"><value>Page</value></data>
+  <data name="Of" xml:space="preserve"><value>of</value></data>
+  <data name="CurrentPassword" xml:space="preserve"><value>Current Password</value></data>
+  <data name="NewPassword" xml:space="preserve"><value>New Password</value></data>
+  <data name="ConfirmPassword" xml:space="preserve"><value>Confirm Password</value></data>
+  <data name="BackToList" xml:space="preserve"><value>Back to List</value></data>
+  <data name="ConfirmAction" xml:space="preserve"><value>Confirm Action</value></data>
+  <data name="Confirm" xml:space="preserve"><value>Confirm</value></data>
+</root>

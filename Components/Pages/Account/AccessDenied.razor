@@ -1,0 +1,12 @@
+@page "/account/access-denied"
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["AccessDenied"]</PageTitle>
+
+<div class="card-panel" style="max-width: 540px; margin: 2rem auto; text-align: center;">
+    <FluentIcon Value="@(new Icons.Regular.Size48.ShieldError())" Color="Color.Error" />
+    <h2 style="margin-top: 1rem;">@L["AccessDenied"]</h2>
+    <div style="margin-top: 1.5rem;">
+        <a href="/" class="btn-primary-solid">@L["Dashboard"]</a>
+    </div>
+</div>

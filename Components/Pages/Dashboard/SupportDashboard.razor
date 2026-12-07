@@ -1,0 +1,90 @@
+@page "/support-dashboard"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireSupportStaff)]
+@inject IDashboardService DashboardService
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["SupportDashboard"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["SupportDashboard"]</h1>
+    <div style="display:flex; gap:0.6rem;">
+        <a href="/tickets/all" class="btn-primary-solid">@L["AllTickets"]</a>
+        <AuthorizeView Roles="Admin,ITSupervisor">
+            <Authorized>
+                <a href="/tickets/unassigned" class="btn-secondary-outline">@L["UnassignedTickets"] (@_stats.UnassignedTickets)</a>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <FluentProgressRing />
+}
+else
+{
+    <div class="stats-grid">
+        <StatCard Label="@L["TotalTickets"]" Value="@_stats.TotalTickets.ToString()" AccentClass="accent-info" />
+        <StatCard Label="@L["NewTickets"]" Value="@_stats.NewTickets.ToString()" AccentClass="accent-purple" />
+        <StatCard Label="@L["UnassignedTickets"]" Value="@_stats.UnassignedTickets.ToString()" AccentClass="accent-warning" />
+        <StatCard Label="@L["AssignedTickets"]" Value="@_stats.AssignedTickets.ToString()" AccentClass="accent-info" />
+        <StatCard Label="@L["InProgressTickets"]" Value="@_stats.InProgressTickets.ToString()" AccentClass="accent-info" />
+        <StatCard Label="@L["PendingTickets"]" Value="@_stats.PendingTickets.ToString()" AccentClass="accent-warning" />
+        <StatCard Label="@L["ResolvedTickets"]" Value="@_stats.ResolvedTickets.ToString()" AccentClass="accent-success" />
+        <StatCard Label="@L["ClosedTickets"]" Value="@_stats.ClosedTickets.ToString()" AccentClass="accent-neutral" />
+        <StatCard Label="@L["CriticalTickets"]" Value="@_stats.CriticalTickets.ToString()" AccentClass="accent-danger" />
+        <StatCard Label="@L["OverdueTickets"]" Value="@_stats.OverdueTickets.ToString()" AccentClass="accent-danger" />
+    </div>
+
+    <div class="card-panel">
+        <h2>@L["RecentTickets"]</h2>
+        @if (_stats.RecentTickets.Count == 0)
+        {
+            <EmptyState />
+        }
+        else
+        {
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@L["TicketNumber"]</th>
+                        <th>@L["Title"]</th>
+                        <th>@L["Requester"]</th>
+                        <th>@L["AssignedAgent"]</th>
+                        <th>@L["Priority"]</th>
+                        <th>@L["Status"]</th>
+                        <th>@L["SlaStatus"]</th>
+                        <th>@L["Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in _stats.RecentTickets)
+                    {
+                        <tr>
+                            <td><strong>@t.TicketNumber</strong></td>
+                            <td>@t.Title</td>
+                            <td>@t.CreatedByName</td>
+                            <td>@(t.AssignedToName ?? L["Unassigned"])</td>
+                            <td><PriorityBadge Level="@t.PriorityLevel" Name="@t.PriorityName" NameAr="@t.PriorityNameAr" /></td>
+                            <td><StatusBadge Code="@t.StatusCode" Name="@t.StatusName" NameAr="@t.StatusNameAr" /></td>
+                            <td><SlaBadge StatusCode="@t.SlaStatus" /></td>
+                            <td><a href="/tickets/@t.Id" class="btn-secondary-outline" style="padding:0.25rem 0.6rem; font-size:0.82rem;">@L["View"]</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+
+@code {
+    private bool _loading = true;
+    private DashboardStatsVm _stats = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _stats = await DashboardService.GetSupportDashboardAsync();
+        _loading = false;
+    }
+}

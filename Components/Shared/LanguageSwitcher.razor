@@ -1,0 +1,13 @@
+@inject NavigationManager Navigation
+
+@{
+    var isArabic = CultureHelper.IsArabic;
+    var targetCulture = isArabic ? CultureHelper.EnglishCulture : CultureHelper.ArabicCulture;
+    var label = isArabic ? "EN" : "عربي";
+    var currentPath = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+    var url = $"/culture/set?culture={Uri.EscapeDataString(targetCulture)}&redirectUri={Uri.EscapeDataString(currentPath)}";
+}
+
+<a href="@url" class="lang-switch-btn" title="@(isArabic ? "Switch to English" : "التبديل إلى العربية")">
+    @label
+</a>

@@ -1,0 +1,416 @@
+@page "/tickets/{TicketId:int}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using IThelp.Models.Tickets
+@inject ITicketService TicketService
+@inject ITicketWorkflowService WorkflowService
+@inject IAttachmentService AttachmentService
+@inject ISystemSettingService SettingService
+@inject ICurrentUserService CurrentUser
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@(_ticket?.TicketNumber ?? L["View"]) - @L["AppTitle"]</PageTitle>
+
+@if (_loading)
+{
+    <FluentProgressRing />
+}
+else if (_accessDenied)
+{
+    <IThelp.Components.Pages.Account.AccessDenied />
+}
+else if (_ticket is null)
+{
+    <EmptyState />
+}
+else
+{
+    <div class="page-header">
+        <div>
+            <h1 style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                <span>@_ticket.TicketNumber</span>
+                <StatusBadge Code="@_ticket.StatusCode" Name="@_ticket.StatusName" NameAr="@_ticket.StatusNameAr" />
+                <PriorityBadge Level="@_ticket.PriorityLevel" Name="@_ticket.PriorityName" NameAr="@_ticket.PriorityNameAr" />
+                <SlaBadge StatusCode="@_ticket.Sla.StatusCode" />
+            </h1>
+            <p style="margin:0.25rem 0 0 0; font-size:1.05rem; font-weight:600;">@_ticket.Title</p>
+        </div>
+        <a href="@(_isSupportStaff ? "/tickets/all" : "/tickets/my")" class="btn-secondary-outline">@L["BackToList"]</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_successMsg))
+    {
+        <div class="alert-box alert-success">@_successMsg</div>
+    }
+    @if (!string.IsNullOrEmpty(_errorMsg))
+    {
+        <div class="alert-box alert-danger">@_errorMsg</div>
+    }
+
+    <div class="detail-grid">
+        <div>
+            <!-- Description -->
+            <div class="card-panel">
+                <h3>@L["Description"]</h3>
+                <div style="white-space: pre-wrap; line-height: 1.6;">@_ticket.Description</div>
+            </div>
+
+            <!-- Attachments -->
+            <div class="card-panel">
+                <h3>@L["Attachments"] (@_ticket.Attachments.Count)</h3>
+                @if (_ticket.Attachments.Count > 0)
+                {
+                    <table class="data-table" style="margin-bottom:1rem;">
+                        <tbody>
+                            @foreach (var a in _ticket.Attachments)
+                            {
+                                <tr>
+                                    <td>@a.OriginalFileName</td>
+                                    <td>@((a.FileSize / 1024.0).ToString("F1")) KB</td>
+                                    <td>@a.UploadedByName</td>
+                                    <td>
+                                        <a href="/attachments/download/@a.Id" target="_blank" class="btn-secondary-outline" style="padding:0.2rem 0.55rem; font-size:0.8rem;">
+                                            @L["Download"]
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>@L["UploadAttachment"]</label>
+                    <InputFile OnChange="UploadAttachmentAsync" class="form-control" />
+                </div>
+            </div>
+
+            <!-- Conversation / Comments -->
+            <div class="card-panel">
+                <h3>@L["Comments"] (@_ticket.Comments.Count)</h3>
+                @foreach (var c in _ticket.Comments)
+                {
+                    <div class="comment-card @(c.IsInternal ? "internal" : "")">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem;">
+                            <strong>
+                                @c.UserFullName
+                                @if (c.IsInternal)
+                                {
+                                    <span class="badge badge-warning" style="margin-inline-start:0.4rem;">@L["InternalBadge"]</span>
+                                }
+                            </strong>
+                            <small style="color:var(--app-muted);">@c.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</small>
+                        </div>
+                        <div style="white-space:pre-wrap;">@c.CommentText</div>
+                    </div>
+                }
+
+                @if (!_ticket.StatusIsFinal || _isSupervisorOrAdmin)
+                {
+                    <div style="margin-top:1rem;">
+                        <textarea class="form-control" rows="3" @bind="_newComment" placeholder="@L["AddComment"]"></textarea>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.6rem; flex-wrap:wrap; gap:0.5rem;">
+                            @if (_isSupportStaff)
+                            {
+                                <label style="display:inline-flex; align-items:center; gap:0.4rem; margin:0; font-size:0.88rem;">
+                                    <input type="checkbox" @bind="_isInternalComment" /> @L["InternalNote"]
+                                </label>
+                            }
+                            else
+                            {
+                                <span></span>
+                            }
+                            <button type="button" class="btn-primary-solid" @onclick="PostCommentAsync" disabled="@_busy">
+                                @L["AddComment"]
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- History -->
+            <div class="card-panel">
+                <h3>@L["History"]</h3>
+                @if (_ticket.History.Count == 0)
+                {
+                    <EmptyState />
+                }
+                else
+                {
+                    <table class="data-table">
+                        <tbody>
+                            @foreach (var h in _ticket.History)
+                            {
+                                <tr>
+                                    <td><strong>@h.ActionType</strong></td>
+                                    <td>@h.UserFullName</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(h.OldValue) || !string.IsNullOrEmpty(h.NewValue))
+                                        {
+                                            <span>@h.OldValue &rarr; @h.NewValue</span>
+                                        }
+                                        @if (!string.IsNullOrEmpty(h.Details))
+                                        {
+                                            <div style="font-size:0.82rem; color:var(--app-muted);">@h.Details</div>
+                                        }
+                                    </td>
+                                    <td><small>@h.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</small></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+
+        <!-- Sidebar Info & Actions -->
+        <div>
+            <div class="card-panel">
+                <h3>@L["View"]</h3>
+                <p><strong>@L["Requester"]:</strong> @_ticket.CreatedByName (@(_ticket.CreatedByDepartment ?? "-"))</p>
+                <p><strong>@L["AssignedAgent"]:</strong> @(_ticket.AssignedToName ?? L["Unassigned"])</p>
+                <p><strong>@L["Category"]:</strong> @(CultureHelper.IsArabic ? _ticket.CategoryNameAr : _ticket.CategoryName)</p>
+                <p><strong>@L["CreatedAt"]:</strong> @_ticket.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+                <p><strong>@L["UpdatedAt"]:</strong> @_ticket.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+                @if (_ticket.ResponseDueAt.HasValue)
+                {
+                    <p><strong>@L["ResponseDue"]:</strong> @_ticket.ResponseDueAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+                }
+                @if (_ticket.ResolutionDueAt.HasValue)
+                {
+                    <p><strong>@L["ResolutionDue"]:</strong> @_ticket.ResolutionDueAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+                }
+            </div>
+
+            <!-- Workflow Transitions -->
+            @if (_allowedTransitions.Count > 0)
+            {
+                <div class="card-panel">
+                    <h3>@L["Status"]</h3>
+                    <div class="form-group">
+                        <label>@L["Notes"]</label>
+                        <input class="form-control" @bind="_transitionNotes" />
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                        @foreach (var nextCode in _allowedTransitions)
+                        {
+                            var st = _statuses.FirstOrDefault(s => s.Code == nextCode);
+                            var label = st is null ? nextCode : (CultureHelper.IsArabic ? st.NameAr : st.Name);
+                            <button type="button" class="btn-primary-solid" style="justify-content:center;"
+                                    disabled="@_busy"
+                                    @onclick="() => TransitionAsync(nextCode)">
+                                &rarr; @label
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- Manual Assignment & Priority (ITSupervisor / Admin only) -->
+            @if (_isSupervisorOrAdmin)
+            {
+                <div class="card-panel">
+                    <h3>@(_ticket.AssignedToUserId is null ? L["Assign"] : L["Reassign"])</h3>
+                    <div class="form-group">
+                        <select class="form-control" @bind="_assignAgentId">
+                            <option value="">-- @L["AssignedAgent"] --</option>
+                            @foreach (var a in _agents)
+                            {
+                                <option value="@a.Id">@a.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <input class="form-control" @bind="_assignNotes" placeholder="@L["Notes"]" />
+                    </div>
+                    <button type="button" class="btn-primary-solid" style="width:100%; justify-content:center;"
+                            disabled="@(_busy || string.IsNullOrEmpty(_assignAgentId))"
+                            @onclick="AssignAsync">
+                        @(_ticket.AssignedToUserId is null ? L["Assign"] : L["Reassign"])
+                    </button>
+                </div>
+
+                <div class="card-panel">
+                    <h3>@L["Priority"]</h3>
+                    <div style="display:flex; gap:0.5rem;">
+                        <select class="form-control" @bind="_selectedPriorityId">
+                            @foreach (var p in _priorities)
+                            {
+                                <option value="@p.Id">@(CultureHelper.IsArabic ? p.NameAr : p.Name)</option>
+                            }
+                        </select>
+                        <button type="button" class="btn-secondary-outline" disabled="@_busy" @onclick="ChangePriorityAsync">@L["Save"]</button>
+                    </div>
+                </div>
+            }
+
+            @if (_isSupportStaff && _ticket.AssignmentHistory.Count > 0)
+            {
+                <div class="card-panel">
+                    <h3>@L["AssignmentHistory"]</h3>
+                    @foreach (var ah in _ticket.AssignmentHistory)
+                    {
+                        <div style="font-size:0.83rem; padding:0.4rem 0; border-bottom:1px solid var(--app-border);">
+                            <div>@(ah.AssignedFromName ?? L["Unassigned"]) &rarr; <strong>@ah.AssignedToName</strong></div>
+                            <small style="color:var(--app-muted);">@ah.AssignedByName | @ah.AssignedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</small>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int TicketId { get; set; }
+
+    private TicketDetailVm? _ticket;
+    private bool _loading = true;
+    private bool _accessDenied;
+    private bool _busy;
+    private bool _isSupportStaff;
+    private bool _isSupervisorOrAdmin;
+    private string? _currentUserId;
+    private string? _successMsg;
+    private string? _errorMsg;
+
+    private List<TicketStatus> _statuses = new();
+    private List<TicketPriority> _priorities = new();
+    private List<UserVm> _agents = new();
+    private IReadOnlyList<string> _allowedTransitions = Array.Empty<string>();
+
+    private string _newComment = "";
+    private bool _isInternalComment;
+    private string _transitionNotes = "";
+    private string _assignAgentId = "";
+    private string _assignNotes = "";
+    private int _selectedPriorityId;
+    private int _maxFileMb = 10;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _currentUserId = await CurrentUser.GetUserIdAsync();
+        _isSupportStaff = await CurrentUser.IsSupportStaffAsync();
+        _isSupervisorOrAdmin = await CurrentUser.IsSupervisorOrAdminAsync();
+        _statuses = await TicketService.GetStatusesAsync();
+        _priorities = await TicketService.GetActivePrioritiesAsync();
+        _maxFileMb = await SettingService.GetIntAsync(SettingKeys.MaxAttachmentSizeMB, 10);
+
+        if (_isSupervisorOrAdmin)
+        {
+            _agents = await TicketService.GetActiveSupportAgentsAsync();
+        }
+
+        await LoadTicketAsync();
+    }
+
+    private async Task LoadTicketAsync()
+    {
+        _loading = true;
+        var res = await TicketService.GetTicketDetailsAsync(TicketId);
+        if (!res.Succeeded)
+        {
+            _accessDenied = res.ErrorMessage == "AccessDenied";
+            _ticket = null;
+            _loading = false;
+            return;
+        }
+
+        _ticket = res.Data;
+        if (_ticket is not null)
+        {
+            _selectedPriorityId = _ticket.PriorityId;
+            _assignAgentId = _ticket.AssignedToUserId ?? "";
+            var allowReopen = await SettingService.GetBoolAsync(SettingKeys.AllowEmployeeReopen, true);
+            _allowedTransitions = WorkflowService.GetAllowedNextStatusCodes(
+                _ticket.StatusCode,
+                _isSupervisorOrAdmin,
+                _ticket.AssignedToUserId == _currentUserId,
+                _ticket.CreatedByUserId == _currentUserId,
+                allowReopen);
+        }
+        _loading = false;
+    }
+
+    private async Task PostCommentAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newComment)) return;
+        _busy = true; _errorMsg = null; _successMsg = null;
+        var res = await TicketService.AddCommentAsync(TicketId, _newComment, _isInternalComment);
+        if (res.Succeeded)
+        {
+            _newComment = "";
+            _isInternalComment = false;
+            _successMsg = L["SavedSuccessfully"];
+            await LoadTicketAsync();
+        }
+        else _errorMsg = L[res.ErrorMessage ?? "ErrorOccurred"];
+        _busy = false;
+    }
+
+    private async Task TransitionAsync(string targetCode)
+    {
+        if (_ticket is null) return;
+        _busy = true; _errorMsg = null; _successMsg = null;
+        var res = await WorkflowService.TransitionStatusAsync(TicketId, targetCode, _ticket.RowVersion, _transitionNotes);
+        if (res.Succeeded)
+        {
+            _transitionNotes = "";
+            _successMsg = L["SavedSuccessfully"];
+            await LoadTicketAsync();
+        }
+        else _errorMsg = L[res.ErrorMessage ?? "ErrorOccurred"];
+        _busy = false;
+    }
+
+    private async Task AssignAsync()
+    {
+        if (_ticket is null || string.IsNullOrEmpty(_assignAgentId)) return;
+        _busy = true; _errorMsg = null; _successMsg = null;
+        var res = await TicketService.AssignTicketAsync(TicketId, _assignAgentId, _ticket.RowVersion, _assignNotes);
+        if (res.Succeeded)
+        {
+            _assignNotes = "";
+            _successMsg = L["SavedSuccessfully"];
+            await LoadTicketAsync();
+        }
+        else _errorMsg = L[res.ErrorMessage ?? "ErrorOccurred"];
+        _busy = false;
+    }
+
+    private async Task ChangePriorityAsync()
+    {
+        if (_ticket is null) return;
+        _busy = true; _errorMsg = null; _successMsg = null;
+        var res = await TicketService.ChangePriorityAsync(TicketId, _selectedPriorityId, _ticket.RowVersion);
+        if (res.Succeeded)
+        {
+            _successMsg = L["SavedSuccessfully"];
+            await LoadTicketAsync();
+        }
+        else _errorMsg = L[res.ErrorMessage ?? "ErrorOccurred"];
+        _busy = false;
+    }
+
+    private async Task UploadAttachmentAsync(InputFileChangeEventArgs e)
+    {
+        _busy = true; _errorMsg = null; _successMsg = null;
+        var file = e.File;
+        try
+        {
+            var maxBytes = _maxFileMb * 1024L * 1024L;
+            await using var stream = file.OpenReadStream(maxBytes);
+            var res = await AttachmentService.UploadAsync(TicketId, null, file.Name, file.ContentType, stream, file.Size);
+            if (res.Succeeded)
+            {
+                _successMsg = L["SavedSuccessfully"];
+                await LoadTicketAsync();
+            }
+            else _errorMsg = res.ErrorMessage;
+        }
+        catch (Exception)
+        {
+            _errorMsg = L["ErrorOccurred"];
+        }
+        _busy = false;
+    }
+}

@@ -1,0 +1,244 @@
+@page "/reports"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireSupervisorOrAdmin)]
+@using IThelp.Models.Tickets
+@inject IReportService ReportService
+@inject ITicketService TicketService
+@inject IDepartmentService DepartmentService
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["Reports"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["Reports"]</h1>
+    <div style="display:flex; gap:0.6rem;">
+        <a href="@BuildExportUrl("excel")" target="_blank" class="btn-primary-solid">@L["ExportExcel"]</a>
+        <a href="@BuildExportUrl("pdf")" target="_blank" class="btn-secondary-outline">@L["ExportPdf"]</a>
+    </div>
+</div>
+
+<div class="card-panel">
+    <div class="filter-bar">
+        <div>
+            <label style="font-size:0.8rem;">@L["FromDate"]</label>
+            <input type="date" class="form-control" @bind="_filter.FromDate" />
+        </div>
+        <div>
+            <label style="font-size:0.8rem;">@L["ToDate"]</label>
+            <input type="date" class="form-control" @bind="_filter.ToDate" />
+        </div>
+        <div>
+            <label style="font-size:0.8rem;">@L["Department"]</label>
+            <select class="form-control" @bind="_filter.DepartmentId">
+                <option value="">@L["All"]</option>
+                @foreach (var d in _departments)
+                {
+                    <option value="@d.Id">@d.DepartmentName</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label style="font-size:0.8rem;">@L["AssignedAgent"]</label>
+            <select class="form-control" @bind="_filter.SupportAgentId">
+                <option value="">@L["All"]</option>
+                @foreach (var a in _agents)
+                {
+                    <option value="@a.Id">@a.FullName</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label style="font-size:0.8rem;">@L["Category"]</label>
+            <select class="form-control" @bind="_filter.CategoryId">
+                <option value="">@L["All"]</option>
+                @foreach (var c in _categories)
+                {
+                    <option value="@c.Id">@(CultureHelper.IsArabic ? c.NameAr : c.Name)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label style="font-size:0.8rem;">@L["Priority"]</label>
+            <select class="form-control" @bind="_filter.PriorityId">
+                <option value="">@L["All"]</option>
+                @foreach (var p in _priorities)
+                {
+                    <option value="@p.Id">@(CultureHelper.IsArabic ? p.NameAr : p.Name)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label style="font-size:0.8rem;">@L["Status"]</label>
+            <select class="form-control" @bind="_filter.StatusId">
+                <option value="">@L["All"]</option>
+                @foreach (var s in _statuses)
+                {
+                    <option value="@s.Id">@(CultureHelper.IsArabic ? s.NameAr : s.Name)</option>
+                }
+            </select>
+        </div>
+        <button type="button" class="btn-primary-solid" @onclick="LoadReportAsync">@L["Filter"]</button>
+        <button type="button" class="btn-secondary-outline" @onclick="ResetAsync">@L["Reset"]</button>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <FluentProgressRing />
+}
+else
+{
+    <div class="stats-grid">
+        <StatCard Label="@L["TotalTickets"]" Value="@_report.TotalTickets.ToString()" AccentClass="accent-info" />
+        <StatCard Label="@L["OpenTickets"]" Value="@_report.OpenTickets.ToString()" AccentClass="accent-info" />
+        <StatCard Label="@L["PendingTickets"]" Value="@_report.PendingTickets.ToString()" AccentClass="accent-warning" />
+        <StatCard Label="@L["ResolvedTickets"]" Value="@_report.ResolvedTickets.ToString()" AccentClass="accent-success" />
+        <StatCard Label="@L["ClosedTickets"]" Value="@_report.ClosedTickets.ToString()" AccentClass="accent-neutral" />
+        <StatCard Label="@L["UnassignedTickets"]" Value="@_report.UnassignedTickets.ToString()" AccentClass="accent-warning" />
+        <StatCard Label="@L["OverdueTickets"]" Value="@_report.OverdueTickets.ToString()" AccentClass="accent-danger" />
+        <StatCard Label="@L["ReopenedTickets"]" Value="@_report.ReopenedTickets.ToString()" AccentClass="accent-purple" />
+        <StatCard Label="@L["AvgResponseHours"]" Value="@(_report.AvgResponseHours?.ToString("F2") ?? "-")" AccentClass="accent-info" />
+        <StatCard Label="@L["AvgResolutionHours"]" Value="@(_report.AvgResolutionHours?.ToString("F2") ?? "-")" AccentClass="accent-success" />
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:1rem;">
+        <div class="card-panel">
+            <h3>@L["ByStatus"]</h3>
+            <table class="data-table">
+                <tbody>
+                    @foreach (var i in _report.ByStatus)
+                    {
+                        <tr>
+                            <td>@(CultureHelper.IsArabic ? i.LabelAr : i.Label)</td>
+                            <td><strong>@i.Count</strong></td>
+                            <td>@i.Percentage%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-panel">
+            <h3>@L["ByPriority"]</h3>
+            <table class="data-table">
+                <tbody>
+                    @foreach (var i in _report.ByPriority)
+                    {
+                        <tr>
+                            <td>@(CultureHelper.IsArabic ? i.LabelAr : i.Label)</td>
+                            <td><strong>@i.Count</strong></td>
+                            <td>@i.Percentage%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-panel">
+            <h3>@L["ByCategory"]</h3>
+            <table class="data-table">
+                <tbody>
+                    @foreach (var i in _report.ByCategory)
+                    {
+                        <tr>
+                            <td>@(CultureHelper.IsArabic ? i.LabelAr : i.Label)</td>
+                            <td><strong>@i.Count</strong></td>
+                            <td>@i.Percentage%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card-panel">
+        <h3>@L["AgentPerformance"]</h3>
+        @if (_report.AgentPerformance.Count == 0)
+        {
+            <EmptyState />
+        }
+        else
+        {
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@L["AssignedAgent"]</th>
+                        <th>@L["AssignedTickets"]</th>
+                        <th>@L["OpenTickets"]</th>
+                        <th>@L["PendingTickets"]</th>
+                        <th>@L["ResolvedTickets"]</th>
+                        <th>@L["ClosedTickets"]</th>
+                        <th>@L["OverdueTickets"]</th>
+                        <th>@L["ReopenedTickets"]</th>
+                        <th>@L["AvgResponseHours"]</th>
+                        <th>@L["AvgResolutionHours"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in _report.AgentPerformance)
+                    {
+                        <tr>
+                            <td><strong>@a.AgentName</strong></td>
+                            <td>@a.TotalAssigned</td>
+                            <td>@a.OpenCount</td>
+                            <td>@a.PendingCount</td>
+                            <td>@a.ResolvedCount</td>
+                            <td>@a.ClosedCount</td>
+                            <td>@a.OverdueCount</td>
+                            <td>@a.ReopenedCount</td>
+                            <td>@(a.AvgResponseHours?.ToString("F2") ?? "-")</td>
+                            <td>@(a.AvgResolutionHours?.ToString("F2") ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+
+@code {
+    private bool _loading = true;
+    private ReportFilterVm _filter = new();
+    private GeneralReportVm _report = new();
+    private List<DepartmentVm> _departments = new();
+    private List<UserVm> _agents = new();
+    private List<TicketCategory> _categories = new();
+    private List<TicketPriority> _priorities = new();
+    private List<TicketStatus> _statuses = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _departments = await DepartmentService.GetAllAsync();
+        _agents = await TicketService.GetActiveSupportAgentsAsync();
+        _categories = await TicketService.GetActiveCategoriesAsync();
+        _priorities = await TicketService.GetActivePrioritiesAsync();
+        _statuses = await TicketService.GetStatusesAsync();
+        await LoadReportAsync();
+    }
+
+    private async Task LoadReportAsync()
+    {
+        _loading = true;
+        _report = await ReportService.GetGeneralReportAsync(_filter);
+        _loading = false;
+    }
+
+    private async Task ResetAsync()
+    {
+        _filter = new();
+        await LoadReportAsync();
+    }
+
+    private string BuildExportUrl(string format)
+    {
+        var qs = new List<string>();
+        if (_filter.FromDate.HasValue) qs.Add($"fromDate={_filter.FromDate.Value:yyyy-MM-dd}");
+        if (_filter.ToDate.HasValue) qs.Add($"toDate={_filter.ToDate.Value:yyyy-MM-dd}");
+        if (_filter.DepartmentId.HasValue) qs.Add($"departmentId={_filter.DepartmentId.Value}");
+        if (!string.IsNullOrEmpty(_filter.SupportAgentId)) qs.Add($"supportAgentId={Uri.EscapeDataString(_filter.SupportAgentId)}");
+        if (_filter.CategoryId.HasValue) qs.Add($"categoryId={_filter.CategoryId.Value}");
+        if (_filter.PriorityId.HasValue) qs.Add($"priorityId={_filter.PriorityId.Value}");
+        if (_filter.StatusId.HasValue) qs.Add($"statusId={_filter.StatusId.Value}");
+        return $"/reports/export/{format}" + (qs.Count > 0 ? "?" + string.Join("&", qs) : "");
+    }
+}

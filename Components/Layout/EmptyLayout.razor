@@ -1,0 +1,15 @@
+@inherits LayoutComponentBase
+@inject IStringLocalizer<SharedResource> L
+
+<FluentDesignTheme OfficeColor="OfficeColor.Teams" StorageName="ithelpdesk-theme" />
+
+<div class="auth-layout-wrapper">
+    <div class="auth-topbar">
+        <LanguageSwitcher />
+    </div>
+    <main class="auth-main">
+        @Body
+    </main>
+</div>
+
+<FluentToastProvider />

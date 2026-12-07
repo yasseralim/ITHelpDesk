@@ -1,0 +1,11 @@
+﻿@page "/not-found"
+@layout MainLayout
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>404 - @L["AppTitle"]</PageTitle>
+
+<div class="card-panel" style="max-width:540px; margin:2rem auto; text-align:center;">
+    <h1>404</h1>
+    <p>@(CultureHelper.IsArabic ? "الصفحة المطلوبة غير موجودة." : "The requested page could not be found.")</p>
+    <a href="/" class="btn-primary-solid">@L["Dashboard"]</a>
+</div>

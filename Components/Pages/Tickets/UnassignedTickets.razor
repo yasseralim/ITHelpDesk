@@ -1,0 +1,123 @@
+@page "/tickets/unassigned"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireSupervisorOrAdmin)]
+@inject ITicketService TicketService
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["UnassignedTickets"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["UnassignedTickets"]</h1>
+    <a href="/tickets/all" class="btn-secondary-outline">@L["AllTickets"]</a>
+</div>
+
+<div class="card-panel">
+    @if (!string.IsNullOrEmpty(_message))
+    {
+        <div class="alert-box alert-success">@_message</div>
+    }
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <div class="alert-box alert-danger">@_error</div>
+    }
+
+    @if (_loading)
+    {
+        <FluentProgressRing />
+    }
+    else if (_result.Items.Count == 0)
+    {
+        <EmptyState />
+    }
+    else
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@L["TicketNumber"]</th>
+                    <th>@L["Title"]</th>
+                    <th>@L["Requester"]</th>
+                    <th>@L["Category"]</th>
+                    <th>@L["Priority"]</th>
+                    <th>@L["CreatedAt"]</th>
+                    <th>@L["Assign"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in _result.Items)
+                {
+                    <tr>
+                        <td><a href="/tickets/@t.Id"><strong>@t.TicketNumber</strong></a></td>
+                        <td>@t.Title</td>
+                        <td>@t.CreatedByName</td>
+                        <td>@(CultureHelper.IsArabic ? t.CategoryNameAr : t.CategoryName)</td>
+                        <td><PriorityBadge Level="@t.PriorityLevel" Name="@t.PriorityName" NameAr="@t.PriorityNameAr" /></td>
+                        <td>@t.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td style="display:flex; gap:0.4rem; align-items:center;">
+                            <select class="form-control" style="max-width:190px; padding:0.3rem;"
+                                    @onchange="e => _selectedAgent[t.Id] = e.Value?.ToString() ?? string.Empty">
+                                <option value="">-- @L["AssignedAgent"] --</option>
+                                @foreach (var a in _agents)
+                                {
+                                    <option value="@a.Id">@a.FullName</option>
+                                }
+                            </select>
+                            <button type="button" class="btn-primary-solid" style="padding:0.35rem 0.7rem; font-size:0.82rem;"
+                                    @onclick="() => AssignAsync(t.Id)">
+                                @L["Assign"]
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private bool _loading = true;
+    private PagedResult<TicketListItemVm> _result = new();
+    private List<UserVm> _agents = new();
+    private Dictionary<int, string> _selectedAgent = new();
+    private string? _message;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _agents = await TicketService.GetActiveSupportAgentsAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _result = await TicketService.GetTicketsAsync(new TicketFilterVm { OnlyUnassigned = true, PageSize = 50 });
+        _loading = false;
+    }
+
+    private async Task AssignAsync(int ticketId)
+    {
+        _message = null;
+        _error = null;
+        if (!_selectedAgent.TryGetValue(ticketId, out var agentId) || string.IsNullOrEmpty(agentId))
+            return;
+
+        var detailRes = await TicketService.GetTicketDetailsAsync(ticketId);
+        if (!detailRes.Succeeded || detailRes.Data is null)
+        {
+            _error = L[detailRes.ErrorMessage ?? "ErrorOccurred"];
+            return;
+        }
+
+        var res = await TicketService.AssignTicketAsync(ticketId, agentId, detailRes.Data.RowVersion);
+        if (res.Succeeded)
+        {
+            _message = L["SavedSuccessfully"];
+            await LoadAsync();
+        }
+        else
+        {
+            _error = L[res.ErrorMessage ?? "ErrorOccurred"];
+        }
+    }
+}

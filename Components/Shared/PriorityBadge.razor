@@ -1,0 +1,19 @@
+<span class="badge @CssClass">@DisplayText</span>
+
+@code {
+    [Parameter] public int Level { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? NameAr { get; set; }
+
+    private string DisplayText => CultureHelper.IsArabic
+        ? (!string.IsNullOrEmpty(NameAr) ? NameAr : Name ?? "")
+        : (Name ?? "");
+
+    private string CssClass => Level switch
+    {
+        4 => "badge-danger",
+        3 => "badge-warning",
+        2 => "badge-primary",
+        _ => "badge-neutral"
+    };
+}

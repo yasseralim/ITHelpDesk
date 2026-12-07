@@ -1,0 +1,88 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject IDashboardService DashboardService
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["Dashboard"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["Dashboard"]</h1>
+    <div style="display:flex; gap:0.6rem;">
+        <a href="/tickets/create" class="btn-primary-solid">+ @L["CreateTicket"]</a>
+        <AuthorizeView Roles="Admin,ITSupervisor,SupportAgent">
+            <Authorized>
+                <a href="/support-dashboard" class="btn-secondary-outline">@L["SupportDashboard"]</a>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <FluentProgressRing />
+}
+else
+{
+    <div class="stats-grid">
+        <StatCard Label="@L["MyTotalTickets"]" Value="@_stats.TotalTickets.ToString()" AccentClass="accent-info" />
+        <StatCard Label="@L["NewTickets"]" Value="@_stats.NewTickets.ToString()" AccentClass="accent-purple" />
+        <StatCard Label="@L["InProgressTickets"]" Value="@_stats.InProgressTickets.ToString()" AccentClass="accent-info" />
+        <StatCard Label="@L["PendingTickets"]" Value="@_stats.PendingTickets.ToString()" AccentClass="accent-warning" />
+        <StatCard Label="@L["ResolvedTickets"]" Value="@_stats.ResolvedTickets.ToString()" AccentClass="accent-success" />
+        <StatCard Label="@L["ClosedTickets"]" Value="@_stats.ClosedTickets.ToString()" AccentClass="accent-neutral" />
+    </div>
+
+    <div class="card-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+            <h2 style="margin:0;">@L["RecentTickets"]</h2>
+            <a href="/tickets/my">@L["MyTickets"]</a>
+        </div>
+
+        @if (_stats.RecentTickets.Count == 0)
+        {
+            <EmptyState />
+        }
+        else
+        {
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@L["TicketNumber"]</th>
+                        <th>@L["Title"]</th>
+                        <th>@L["Category"]</th>
+                        <th>@L["Priority"]</th>
+                        <th>@L["Status"]</th>
+                        <th>@L["UpdatedAt"]</th>
+                        <th>@L["Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in _stats.RecentTickets)
+                    {
+                        <tr>
+                            <td><strong>@t.TicketNumber</strong></td>
+                            <td>@t.Title</td>
+                            <td>@(CultureHelper.IsArabic ? t.CategoryNameAr : t.CategoryName)</td>
+                            <td><PriorityBadge Level="@t.PriorityLevel" Name="@t.PriorityName" NameAr="@t.PriorityNameAr" /></td>
+                            <td><StatusBadge Code="@t.StatusCode" Name="@t.StatusName" NameAr="@t.StatusNameAr" /></td>
+                            <td>@t.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td><a href="/tickets/@t.Id" class="btn-secondary-outline" style="padding:0.25rem 0.6rem; font-size:0.82rem;">@L["View"]</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+
+@code {
+    private bool _loading = true;
+    private DashboardStatsVm _stats = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _stats = await DashboardService.GetEmployeeDashboardAsync();
+        _loading = false;
+    }
+}

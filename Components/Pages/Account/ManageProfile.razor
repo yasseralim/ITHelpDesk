@@ -1,0 +1,94 @@
+@page "/account/profile"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using IThelp.Data
+@using IThelp.Models.Identity
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@inject UserManager<ApplicationUser> UserManager
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject ICurrentUserService CurrentUser
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["Profile"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["Profile"]</h1>
+    <a href="/account/change-password" class="btn-secondary-outline">@L["ChangePassword"]</a>
+</div>
+
+<div class="card-panel" style="max-width: 600px;">
+    @if (_loading)
+    {
+        <FluentProgressRing />
+    }
+    else if (_user is not null)
+    {
+        @if (!string.IsNullOrEmpty(_message))
+        {
+            <div class="alert-box alert-success">@_message</div>
+        }
+
+        <div class="form-group">
+            <label>@L["UserName"]</label>
+            <input class="form-control" value="@_user.UserName" disabled />
+        </div>
+        <div class="form-group">
+            <label>@L["Email"]</label>
+            <input class="form-control" value="@_user.Email" disabled />
+        </div>
+        <div class="form-group">
+            <label>@L["EmployeeCode"]</label>
+            <input class="form-control" value="@(_user.EmployeeCode ?? "-")" disabled />
+        </div>
+        <div class="form-group">
+            <label>@L["Department"]</label>
+            <input class="form-control" value="@(_departmentName ?? "-")" disabled />
+        </div>
+        <div class="form-group">
+            <label>@L["FullName"]</label>
+            <input class="form-control" @bind="_fullName" />
+        </div>
+
+        <button type="button" class="btn-primary-solid" @onclick="SaveAsync" disabled="@_saving">@L["Save"]</button>
+    }
+</div>
+
+@code {
+    private ApplicationUser? _user;
+    private string? _departmentName;
+    private string _fullName = "";
+    private bool _loading = true;
+    private bool _saving;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var userId = await CurrentUser.GetUserIdAsync();
+        if (!string.IsNullOrEmpty(userId))
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            _user = await db.Users.AsNoTracking().Include(u => u.Department).FirstOrDefaultAsync(u => u.Id == userId);
+            if (_user is not null)
+            {
+                _fullName = _user.FullName;
+                _departmentName = _user.Department?.DepartmentName;
+            }
+        }
+        _loading = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_user is null || string.IsNullOrWhiteSpace(_fullName)) return;
+        _saving = true;
+        var entity = await UserManager.FindByIdAsync(_user.Id);
+        if (entity is not null)
+        {
+            entity.FullName = _fullName.Trim();
+            await UserManager.UpdateAsync(entity);
+            _message = L["SavedSuccessfully"];
+        }
+        _saving = false;
+    }
+}

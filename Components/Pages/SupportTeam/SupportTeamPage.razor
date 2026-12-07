@@ -1,0 +1,65 @@
+@page "/support-team"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireSupervisorOrAdmin)]
+@inject IUserManagementService UserService
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["SupportTeam"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["SupportTeam"]</h1>
+</div>
+
+<div class="card-panel">
+    @if (_loading)
+    {
+        <FluentProgressRing />
+    }
+    else if (_team.Count == 0)
+    {
+        <EmptyState />
+    }
+    else
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@L["FullName"]</th>
+                    <th>@L["Email"]</th>
+                    <th>@L["Role"]</th>
+                    <th>@L["Department"]</th>
+                    <th>@L["OpenTickets"]</th>
+                    <th>@L["Status"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in _team)
+                {
+                    <tr>
+                        <td><strong>@m.FullName</strong></td>
+                        <td>@m.Email</td>
+                        <td><span class="badge badge-info">@m.Role</span></td>
+                        <td>@(m.DepartmentName ?? "-")</td>
+                        <td><strong>@m.ActiveTicketCount</strong></td>
+                        <td>
+                            <span class="badge @(m.IsActive ? "badge-success" : "badge-danger")">
+                                @(m.IsActive ? L["Active"] : L["Inactive"])
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private bool _loading = true;
+    private List<UserVm> _team = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _team = await UserService.GetSupportTeamWithWorkloadAsync();
+        _loading = false;
+    }
+}

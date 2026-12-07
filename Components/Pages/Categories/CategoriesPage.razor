@@ -1,0 +1,97 @@
+@page "/categories"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireAdmin)]
+@inject ICategoryService CategoryService
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["Categories"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["Categories"]</h1>
+</div>
+
+@if (!string.IsNullOrEmpty(_message)) { <div class="alert-box alert-success">@_message</div> }
+@if (!string.IsNullOrEmpty(_error)) { <div class="alert-box alert-danger">@_error</div> }
+
+<div class="card-panel">
+    <EditForm Model="_model" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:0.75rem; margin-bottom:0.75rem;">
+            <div>
+                <label style="font-size:0.8rem;">English Name *</label>
+                <InputText @bind-Value="_model.Name" class="form-control" />
+            </div>
+            <div>
+                <label style="font-size:0.8rem;">الاسم بالعربية *</label>
+                <InputText @bind-Value="_model.NameAr" class="form-control" />
+            </div>
+            <div>
+                <label style="font-size:0.8rem;">Sort Order</label>
+                <InputNumber @bind-Value="_model.SortOrder" class="form-control" />
+            </div>
+            <div style="display:flex; align-items:flex-end; gap:0.5rem;">
+                <button type="submit" class="btn-primary-solid">@L["Save"]</button>
+                @if (_model.Id > 0)
+                {
+                    <button type="button" class="btn-secondary-outline" @onclick="() => _model = new()">@L["Cancel"]</button>
+                }
+            </div>
+        </div>
+    </EditForm>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>English</th>
+                <th>العربية</th>
+                <th>@L["Status"]</th>
+                <th>@L["Actions"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in _items)
+            {
+                <tr>
+                    <td>@c.SortOrder</td>
+                    <td><strong>@c.Name</strong></td>
+                    <td>@c.NameAr</td>
+                    <td><span class="badge @(c.IsActive ? "badge-success" : "badge-danger")">@(c.IsActive ? L["Active"] : L["Inactive"])</span></td>
+                    <td style="display:flex; gap:0.4rem;">
+                        <button type="button" class="btn-secondary-outline" style="padding:0.2rem 0.5rem; font-size:0.8rem;" @onclick="() => Edit(c)">@L["Edit"]</button>
+                        <button type="button" class="btn-secondary-outline" style="padding:0.2rem 0.5rem; font-size:0.8rem;" @onclick="() => ToggleAsync(c.Id)">@(c.IsActive ? L["Inactive"] : L["Active"])</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<CategoryVm> _items = new();
+    private CategoryVm _model = new();
+    private string? _message;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private async Task LoadAsync() => _items = await CategoryService.GetAllAsync();
+
+    private void Edit(CategoryVm c) => _model = new CategoryVm
+    {
+        Id = c.Id, Name = c.Name, NameAr = c.NameAr, Description = c.Description, DescriptionAr = c.DescriptionAr, SortOrder = c.SortOrder, IsActive = c.IsActive
+    };
+
+    private async Task SaveAsync()
+    {
+        _message = null; _error = null;
+        var res = await CategoryService.SaveAsync(_model);
+        if (res.Succeeded) { _message = L["SavedSuccessfully"]; _model = new(); await LoadAsync(); }
+        else _error = res.ErrorMessage;
+    }
+
+    private async Task ToggleAsync(int id)
+    {
+        await CategoryService.ToggleActiveAsync(id);
+        await LoadAsync();
+    }
+}

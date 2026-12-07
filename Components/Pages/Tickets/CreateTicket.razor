@@ -1,0 +1,143 @@
+@page "/tickets/create"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using IThelp.Models.Tickets
+@inject ITicketService TicketService
+@inject IAttachmentService AttachmentService
+@inject ISystemSettingService SettingService
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["CreateTicket"] - @L["AppTitle"]</PageTitle>
+
+<div class="page-header">
+    <h1>@L["CreateTicket"]</h1>
+    <a href="/tickets/my" class="btn-secondary-outline">@L["BackToList"]</a>
+</div>
+
+<div class="card-panel" style="max-width: 780px;">
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <div class="alert-box alert-danger">@_error</div>
+    }
+
+    <EditForm Model="_model" OnValidSubmit="SubmitAsync">
+        <DataAnnotationsValidator />
+
+        <div class="form-group">
+            <label>@L["Title"] *</label>
+            <InputText @bind-Value="_model.Title" class="form-control" maxlength="250" />
+            <ValidationMessage For="() => _model.Title" />
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+            <div class="form-group">
+                <label>@L["Category"] *</label>
+                <InputSelect @bind-Value="_model.CategoryId" class="form-control">
+                    <option value="0">-- @L["Category"] --</option>
+                    @foreach (var c in _categories)
+                    {
+                        <option value="@c.Id">@(CultureHelper.IsArabic ? c.NameAr : c.Name)</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => _model.CategoryId" />
+            </div>
+
+            <div class="form-group">
+                <label>@L["Priority"] *</label>
+                <InputSelect @bind-Value="_model.PriorityId" class="form-control">
+                    @foreach (var p in _priorities)
+                    {
+                        <option value="@p.Id">@(CultureHelper.IsArabic ? p.NameAr : p.Name)</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => _model.PriorityId" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>@L["Description"] *</label>
+            <InputTextArea @bind-Value="_model.Description" class="form-control" rows="6" />
+            <ValidationMessage For="() => _model.Description" />
+        </div>
+
+        <div class="form-group">
+            <label>@L["Attachments"] (PNG, JPG, PDF, DOCX, XLSX, PPTX — max @(_maxFileSizeMb) MB)</label>
+            <InputFile OnChange="OnFilesSelected" multiple class="form-control" />
+            @if (_selectedFiles.Count > 0)
+            {
+                <ul style="margin:0.5rem 0 0 0; font-size:0.85rem;">
+                    @foreach (var f in _selectedFiles)
+                    {
+                        <li>@f.Name (@((f.Size / 1024.0).ToString("F1")) KB)</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div style="display:flex; gap:0.75rem; margin-top:1.25rem;">
+            <button type="submit" class="btn-primary-solid" disabled="@_submitting">
+                @(_submitting ? L["Loading"] : L["Submit"])
+            </button>
+            <a href="/tickets/my" class="btn-secondary-outline">@L["Cancel"]</a>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    private CreateTicketVm _model = new();
+    private List<TicketCategory> _categories = new();
+    private List<TicketPriority> _priorities = new();
+    private List<IBrowserFile> _selectedFiles = new();
+    private int _maxFileSizeMb = 10;
+    private bool _submitting;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _categories = await TicketService.GetActiveCategoriesAsync();
+        _priorities = await TicketService.GetActivePrioritiesAsync();
+        _maxFileSizeMb = await SettingService.GetIntAsync(SettingKeys.MaxAttachmentSizeMB, 10);
+        var defaultPriority = await SettingService.GetIntAsync(SettingKeys.DefaultPriorityId, 2);
+        _model.PriorityId = _priorities.Any(p => p.Id == defaultPriority)
+            ? defaultPriority
+            : (_priorities.FirstOrDefault()?.Id ?? 1);
+    }
+
+    private void OnFilesSelected(InputFileChangeEventArgs e)
+    {
+        _selectedFiles = e.GetMultipleFiles(5).ToList();
+    }
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _error = null;
+
+        var res = await TicketService.CreateTicketAsync(_model);
+        if (!res.Succeeded)
+        {
+            _error = L[res.ErrorMessage ?? "ErrorOccurred"];
+            _submitting = false;
+            return;
+        }
+
+        var ticketId = res.Data;
+        var maxBytes = _maxFileSizeMb * 1024L * 1024L;
+
+        foreach (var file in _selectedFiles)
+        {
+            try
+            {
+                await using var stream = file.OpenReadStream(maxBytes);
+                await AttachmentService.UploadAsync(ticketId, null, file.Name, file.ContentType, stream, file.Size);
+            }
+            catch
+            {
+                // Attachment errors do not roll back created ticket
+            }
+        }
+
+        Navigation.NavigateTo($"/tickets/{ticketId}");
+    }
+}
