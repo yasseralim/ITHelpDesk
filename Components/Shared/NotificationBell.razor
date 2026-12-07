@@ -4,16 +4,17 @@
 @inject IStringLocalizer<SharedResource> L
 
 <div class="notif-bell-wrapper">
-    <FluentButton Appearance="Appearance.Stealth"
-                  OnClick="TogglePopover"
-                  Style="color: white; position: relative;"
-                  Title="@L["Notifications"]">
-        <FluentIcon Value="@(new Icons.Regular.Size20.Alert())" Color="Color.FillInverse" />
+    <button type="button"
+            class="icon-action-btn"
+            style="position: relative;"
+            @onclick="TogglePopover"
+            title="@L["Notifications"]">
+        <FluentIcon Value="@(new Icons.Regular.Size20.Alert())" Color="Color.Neutral" />
         @if (_unreadCount > 0)
         {
             <span class="notif-badge">@(_unreadCount > 99 ? "99+" : _unreadCount.ToString())</span>
         }
-    </FluentButton>
+    </button>
 
     @if (_open)
     {

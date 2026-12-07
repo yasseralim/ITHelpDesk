@@ -1,15 +1,44 @@
 @inherits LayoutComponentBase
 @inject IStringLocalizer<SharedResource> L
 
-<FluentDesignTheme OfficeColor="OfficeColor.Teams" StorageName="ithelpdesk-theme" />
+<FluentDesignTheme StorageName="ithelpdesk-theme" />
 
 <div class="auth-layout-wrapper">
-    <div class="auth-topbar">
-        <LanguageSwitcher />
+    <aside class="auth-aside">
+        <div>
+            <div class="auth-aside-kicker">IT // OPERATIONS LEDGER</div>
+            <h1 class="auth-aside-title">@L["AppTitle"]</h1>
+            <p class="auth-aside-desc">@L["AppSubtitle"]</p>
+        </div>
+
+        <div class="auth-spec-list">
+            <div class="auth-spec-item">
+                <span class="auth-spec-key">DISPATCH</span>
+                <span class="auth-spec-val">@(CultureHelper.IsArabic ? "توزيع يدوي منظم" : "Manual Triage & Assignment")</span>
+            </div>
+            <div class="auth-spec-item">
+                <span class="auth-spec-key">TRACKING</span>
+                <span class="auth-spec-val">@(CultureHelper.IsArabic ? "مراقبة SLA وسجل كامل" : "SLA Targets & Audit Trail")</span>
+            </div>
+            <div class="auth-spec-item">
+                <span class="auth-spec-key">SECURITY</span>
+                <span class="auth-spec-val">@(CultureHelper.IsArabic ? "صلاحيات حسب الدور" : "Role & Resource Policies")</span>
+            </div>
+            <div class="auth-spec-item">
+                <span class="auth-spec-key">LOCALE</span>
+                <span class="auth-spec-val">AR-EG (RTL) / EN-US (LTR)</span>
+            </div>
+        </div>
+    </aside>
+
+    <div class="auth-main-pane">
+        <div class="auth-topbar">
+            <LanguageSwitcher />
+        </div>
+        <main class="auth-main">
+            @Body
+        </main>
     </div>
-    <main class="auth-main">
-        @Body
-    </main>
 </div>
 
 <FluentToastProvider />

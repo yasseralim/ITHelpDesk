@@ -97,7 +97,7 @@
                 @foreach (var t in _result.Items)
                 {
                     <tr>
-                        <td><strong>@t.TicketNumber</strong></td>
+                        <td><span class="ticket-id-stamp">@t.TicketNumber</span></td>
                         <td>@t.Title</td>
                         <td>@t.CreatedByName</td>
                         <td>@(t.AssignedToName ?? L["Unassigned"])</td>

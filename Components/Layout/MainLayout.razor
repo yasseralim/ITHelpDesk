@@ -1,52 +1,56 @@
 ﻿@inherits LayoutComponentBase
 @inject IStringLocalizer<SharedResource> L
 
-<FluentDesignTheme @bind-Mode="@_themeMode" OfficeColor="OfficeColor.Teams" StorageName="ithelpdesk-theme" />
+<FluentDesignTheme @bind-Mode="@_themeMode" StorageName="ithelpdesk-theme" />
 
-<FluentLayout Class="app-shell">
-    <FluentHeader Height="56" Class="app-header">
-        <div class="header-brand">
-            <FluentIcon Value="@(new Icons.Regular.Size24.HeadsetVr())" Color="Color.FillInverse" />
-            <span class="brand-title">@L["AppTitle"]</span>
-        </div>
+<div class="app-shell" data-theme="@(_themeMode == DesignThemeModes.Dark ? "dark" : "light")">
+    <FluentLayout>
+        <FluentHeader Height="52" Class="app-header">
+            <a href="/" class="header-brand">
+                <span class="brand-mark">IT</span>
+                <span class="brand-title">@L["AppTitle"]</span>
+                <span class="brand-divider"></span>
+                <span class="brand-env">DESK // OPS</span>
+            </a>
 
-        <FluentSpacer />
+            <FluentSpacer />
 
-        <div class="header-actions">
-            <LanguageSwitcher />
-            <FluentButton Appearance="Appearance.Stealth"
-                          Title="@L["Theme"]"
-                          OnClick="ToggleTheme"
-                          Style="color: var(--neutral-foreground-on-accent-rest, white);">
-                <FluentIcon Value="@(_themeMode == DesignThemeModes.Dark ? (Icon)new Icons.Regular.Size20.WeatherSunny() : new Icons.Regular.Size20.WeatherMoon())" Color="Color.FillInverse" />
-            </FluentButton>
+            <div class="header-actions">
+                <LanguageSwitcher />
+                <button type="button"
+                        class="icon-action-btn"
+                        title="@L["Theme"]"
+                        @onclick="ToggleTheme">
+                    <FluentIcon Value="@(_themeMode == DesignThemeModes.Dark ? (Icon)new Icons.Regular.Size20.WeatherSunny() : new Icons.Regular.Size20.WeatherMoon())" Color="Color.Neutral" />
+                </button>
 
-            <AuthorizeView>
-                <Authorized>
-                    <NotificationBell />
-                    <FluentAnchor Href="/account/profile" Appearance="Appearance.Stealth" Style="color: white;">
-                        @context.User.Identity?.Name
-                    </FluentAnchor>
-                    <form method="post" action="/account/perform-logout" style="display:inline;">
-                        <AntiforgeryToken />
-                        <button type="submit" class="logout-btn" title="@L["Logout"]">
-                            @L["Logout"]
-                        </button>
-                    </form>
-                </Authorized>
-            </AuthorizeView>
-        </div>
-    </FluentHeader>
-
-    <FluentStack Class="app-main" Orientation="Orientation.Horizontal" Width="100%">
-        <NavMenu />
-        <FluentBodyContent Class="app-body-content">
-            <div class="page-container">
-                @Body
+                <AuthorizeView>
+                    <Authorized>
+                        <NotificationBell />
+                        <a href="/account/profile" class="header-user-link">
+                            @context.User.Identity?.Name
+                        </a>
+                        <form method="post" action="/account/perform-logout" style="display:inline;">
+                            <AntiforgeryToken />
+                            <button type="submit" class="logout-btn" title="@L["Logout"]">
+                                @L["Logout"]
+                            </button>
+                        </form>
+                    </Authorized>
+                </AuthorizeView>
             </div>
-        </FluentBodyContent>
-    </FluentStack>
-</FluentLayout>
+        </FluentHeader>
+
+        <FluentStack Class="app-main" Orientation="Orientation.Horizontal" Width="100%">
+            <NavMenu />
+            <FluentBodyContent Class="app-body-content">
+                <div class="page-container">
+                    @Body
+                </div>
+            </FluentBodyContent>
+        </FluentStack>
+    </FluentLayout>
+</div>
 
 <FluentToastProvider />
 <FluentDialogProvider />

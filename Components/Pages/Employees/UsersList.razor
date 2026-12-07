@@ -1,6 +1,7 @@
 @page "/employees"
 @rendermode InteractiveServer
 @attribute [Authorize(Policy = AuthorizationPolicies.RequireAdmin)]
+@using System.ComponentModel.DataAnnotations
 @inject IUserManagementService UserService
 @inject IDepartmentService DepartmentService
 @inject IStringLocalizer<SharedResource> L
@@ -123,6 +124,32 @@
     </div>
 }
 
+@if (_resetModel is not null)
+{
+    <div class="card-panel">
+        <h3>@L["ResetPassword"] — @_resetModel.FullName (@_resetModel.UserName)</h3>
+        <EditForm Model="_resetModel" OnValidSubmit="ResetPasswordAsync">
+            <DataAnnotationsValidator />
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:0.8rem; max-width:620px;">
+                <div class="form-group">
+                    <label>@L["NewPassword"] *</label>
+                    <InputText type="password" @bind-Value="_resetModel.NewPassword" class="form-control" autocomplete="new-password" />
+                    <ValidationMessage For="() => _resetModel.NewPassword" />
+                </div>
+                <div class="form-group">
+                    <label>@L["ConfirmPassword"] *</label>
+                    <InputText type="password" @bind-Value="_resetModel.ConfirmPassword" class="form-control" autocomplete="new-password" />
+                    <ValidationMessage For="() => _resetModel.ConfirmPassword" />
+                </div>
+            </div>
+            <div style="display:flex; gap:0.6rem;">
+                <button type="submit" class="btn-primary-solid" disabled="@_resetting">@L["ResetPassword"]</button>
+                <button type="button" class="btn-secondary-outline" @onclick="() => _resetModel = null">@L["Cancel"]</button>
+            </div>
+        </EditForm>
+    </div>
+}
+
 <div class="card-panel">
     <div class="filter-bar">
         <input class="form-control" style="max-width:260px;" @bind="_search" placeholder="@L["Search"]" />
@@ -166,8 +193,9 @@
                         <td>@(u.DepartmentName ?? "-")</td>
                         <td><span class="badge badge-info">@u.Role</span></td>
                         <td><span class="badge @(u.IsActive ? "badge-success" : "badge-danger")">@(u.IsActive ? L["Active"] : L["Inactive"])</span></td>
-                        <td style="display:flex; gap:0.4rem;">
+                        <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
                             <button type="button" class="btn-secondary-outline" style="padding:0.2rem 0.5rem; font-size:0.8rem;" @onclick="() => StartEdit(u)">@L["Edit"]</button>
+                            <button type="button" class="btn-secondary-outline" style="padding:0.2rem 0.5rem; font-size:0.8rem;" @onclick="() => StartResetPassword(u)">@L["ResetPassword"]</button>
                             <button type="button" class="btn-secondary-outline" style="padding:0.2rem 0.5rem; font-size:0.8rem;" @onclick="() => ToggleActiveAsync(u.Id)">
                                 @(u.IsActive ? L["Inactive"] : L["Active"])
                             </button>
@@ -188,6 +216,8 @@
     private bool _showCreate;
     private CreateUserVm _createModel = new();
     private EditUserVm? _editModel;
+    private AdminResetPasswordModel? _resetModel;
+    private bool _resetting;
     private string? _message;
     private string? _error;
 
@@ -204,11 +234,12 @@
         _loading = false;
     }
 
-    private void OpenCreate() { _createModel = new(); _showCreate = true; _editModel = null; }
+    private void OpenCreate() { _createModel = new(); _showCreate = true; _editModel = null; _resetModel = null; }
 
     private void StartEdit(UserVm u)
     {
         _showCreate = false;
+        _resetModel = null;
         _editModel = new EditUserVm
         {
             Id = u.Id,
@@ -238,11 +269,61 @@
         else _error = res.ErrorMessage;
     }
 
+    private void StartResetPassword(UserVm u)
+    {
+        _showCreate = false;
+        _editModel = null;
+        _message = null;
+        _error = null;
+        _resetModel = new AdminResetPasswordModel
+        {
+            UserId = u.Id,
+            FullName = u.FullName,
+            UserName = u.UserName
+        };
+    }
+
+    private async Task ResetPasswordAsync()
+    {
+        if (_resetModel is null) return;
+        _resetting = true;
+        _message = null;
+        _error = null;
+
+        var res = await UserService.AdminResetPasswordAsync(_resetModel.UserId, _resetModel.NewPassword);
+        if (res.Succeeded)
+        {
+            _message = L["SavedSuccessfully"];
+            _resetModel = null;
+        }
+        else
+        {
+            _error = res.ErrorMessage;
+        }
+
+        _resetting = false;
+    }
+
     private async Task ToggleActiveAsync(string id)
     {
         _message = null; _error = null;
         var res = await UserService.ToggleUserActiveAsync(id);
         if (res.Succeeded) { _message = L["SavedSuccessfully"]; await LoadAsync(); }
         else _error = res.ErrorMessage;
+    }
+
+    private sealed class AdminResetPasswordModel
+    {
+        public string UserId { get; set; } = "";
+        public string FullName { get; set; } = "";
+        public string UserName { get; set; } = "";
+
+        [Required]
+        [StringLength(100, MinimumLength = 8)]
+        public string NewPassword { get; set; } = "";
+
+        [Required]
+        [Compare(nameof(NewPassword))]
+        public string ConfirmPassword { get; set; } = "";
     }
 }

@@ -7,7 +7,10 @@
 <PageTitle>@L["Dashboard"] - @L["AppTitle"]</PageTitle>
 
 <div class="page-header">
-    <h1>@L["Dashboard"]</h1>
+    <div>
+        <div class="page-kicker">@(CultureHelper.IsArabic ? "ملخص الطلبات" : "OVERVIEW")</div>
+        <h1>@L["Dashboard"]</h1>
+    </div>
     <div style="display:flex; gap:0.6rem;">
         <a href="/tickets/create" class="btn-primary-solid">+ @L["CreateTicket"]</a>
         <AuthorizeView Roles="Admin,ITSupervisor,SupportAgent">
@@ -34,9 +37,9 @@ else
     </div>
 
     <div class="card-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <div class="section-bar">
             <h2 style="margin:0;">@L["RecentTickets"]</h2>
-            <a href="/tickets/my">@L["MyTickets"]</a>
+            <a href="/tickets/my" class="link-btn">@L["MyTickets"]</a>
         </div>
 
         @if (_stats.RecentTickets.Count == 0)
@@ -61,12 +64,12 @@ else
                     @foreach (var t in _stats.RecentTickets)
                     {
                         <tr>
-                            <td><strong>@t.TicketNumber</strong></td>
+                            <td><span class="ticket-id-stamp">@t.TicketNumber</span></td>
                             <td>@t.Title</td>
                             <td>@(CultureHelper.IsArabic ? t.CategoryNameAr : t.CategoryName)</td>
                             <td><PriorityBadge Level="@t.PriorityLevel" Name="@t.PriorityName" NameAr="@t.PriorityNameAr" /></td>
                             <td><StatusBadge Code="@t.StatusCode" Name="@t.StatusName" NameAr="@t.StatusNameAr" /></td>
-                            <td>@t.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td><span class="mono" style="font-size:0.8rem; color:var(--ink-muted);">@t.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></td>
                             <td><a href="/tickets/@t.Id" class="btn-secondary-outline" style="padding:0.25rem 0.6rem; font-size:0.82rem;">@L["View"]</a></td>
                         </tr>
                     }

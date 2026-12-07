@@ -13,9 +13,9 @@
 <PageTitle>@L["Login"] - @L["AppTitle"]</PageTitle>
 
 <div class="auth-card">
-    <div style="text-align: center; margin-bottom: 1.5rem;">
-        <h2 style="margin: 0 0 0.25rem 0; color: #0f4c81;">@L["AppTitle"]</h2>
-        <p style="margin: 0; color: #64748b; font-size: 0.9rem;">@L["AppSubtitle"]</p>
+    <div style="margin-bottom: 1.5rem;">
+        <div class="page-kicker">@(CultureHelper.IsArabic ? "بوابة الدخول" : "ACCESS PORTAL")</div>
+        <h2 style="margin: 0 0 0.25rem 0; font-size: 1.35rem; color: var(--ink);">@L["Login"]</h2>
     </div>
 
     @if (!string.IsNullOrEmpty(_errorMessage))

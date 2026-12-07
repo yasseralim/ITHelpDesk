@@ -7,7 +7,10 @@
 <PageTitle>@L["SupportDashboard"] - @L["AppTitle"]</PageTitle>
 
 <div class="page-header">
-    <h1>@L["SupportDashboard"]</h1>
+    <div>
+        <div class="page-kicker">@(CultureHelper.IsArabic ? "غرفة عمليات الدعم الفني" : "IT DISPATCH OPERATIONS")</div>
+        <h1>@L["SupportDashboard"]</h1>
+    </div>
     <div style="display:flex; gap:0.6rem;">
         <a href="/tickets/all" class="btn-primary-solid">@L["AllTickets"]</a>
         <AuthorizeView Roles="Admin,ITSupervisor">
@@ -62,7 +65,7 @@ else
                     @foreach (var t in _stats.RecentTickets)
                     {
                         <tr>
-                            <td><strong>@t.TicketNumber</strong></td>
+                            <td><span class="ticket-id-stamp">@t.TicketNumber</span></td>
                             <td>@t.Title</td>
                             <td>@t.CreatedByName</td>
                             <td>@(t.AssignedToName ?? L["Unassigned"])</td>

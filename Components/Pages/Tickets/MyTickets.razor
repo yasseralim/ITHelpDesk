@@ -79,7 +79,7 @@
                 @foreach (var t in _result.Items)
                 {
                     <tr>
-                        <td><strong>@t.TicketNumber</strong></td>
+                        <td><span class="ticket-id-stamp">@t.TicketNumber</span></td>
                         <td>@t.Title</td>
                         <td>@(CultureHelper.IsArabic ? t.CategoryNameAr : t.CategoryName)</td>
                         <td><PriorityBadge Level="@t.PriorityLevel" Name="@t.PriorityName" NameAr="@t.PriorityNameAr" /></td>

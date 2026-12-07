@@ -242,14 +242,23 @@ public class UserManagementService : IUserManagementService
         if (!await _currentUser.IsInRoleAsync(AppRoles.Admin))
             return ServiceResult.Fail("AccessDenied");
 
+        if (string.IsNullOrWhiteSpace(newPassword))
+            return ServiceResult.Fail("PasswordRequired");
+
         var user = await _userManager.FindByIdAsync(userId);
         if (user is null) return ServiceResult.Fail("UserNotFound");
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
         var res = await _userManager.ResetPasswordAsync(user, token, newPassword);
-        return res.Succeeded
-            ? ServiceResult.Ok()
-            : ServiceResult.Fail(string.Join("; ", res.Errors.Select(e => e.Description)));
+        if (!res.Succeeded)
+            return ServiceResult.Fail(string.Join("; ", res.Errors.Select(e => e.Description)));
+
+        // Clear any lockout state and rotate security stamp to invalidate old sessions
+        await _userManager.SetLockoutEndDateAsync(user, null);
+        await _userManager.ResetAccessFailedCountAsync(user);
+        await _userManager.UpdateSecurityStampAsync(user);
+
+        return ServiceResult.Ok();
     }
 }
 

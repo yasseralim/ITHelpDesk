@@ -27,13 +27,13 @@ else
 {
     <div class="page-header">
         <div>
-            <h1 style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
-                <span>@_ticket.TicketNumber</span>
+            <div class="page-kicker" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.45rem;">
+                <span class="ticket-id-stamp" style="font-size:0.88rem;">@_ticket.TicketNumber</span>
                 <StatusBadge Code="@_ticket.StatusCode" Name="@_ticket.StatusName" NameAr="@_ticket.StatusNameAr" />
                 <PriorityBadge Level="@_ticket.PriorityLevel" Name="@_ticket.PriorityName" NameAr="@_ticket.PriorityNameAr" />
                 <SlaBadge StatusCode="@_ticket.Sla.StatusCode" />
-            </h1>
-            <p style="margin:0.25rem 0 0 0; font-size:1.05rem; font-weight:600;">@_ticket.Title</p>
+            </div>
+            <h1>@_ticket.Title</h1>
         </div>
         <a href="@(_isSupportStaff ? "/tickets/all" : "/tickets/my")" class="btn-secondary-outline">@L["BackToList"]</a>
     </div>
@@ -165,19 +165,19 @@ else
         <!-- Sidebar Info & Actions -->
         <div>
             <div class="card-panel">
-                <h3>@L["View"]</h3>
-                <p><strong>@L["Requester"]:</strong> @_ticket.CreatedByName (@(_ticket.CreatedByDepartment ?? "-"))</p>
-                <p><strong>@L["AssignedAgent"]:</strong> @(_ticket.AssignedToName ?? L["Unassigned"])</p>
-                <p><strong>@L["Category"]:</strong> @(CultureHelper.IsArabic ? _ticket.CategoryNameAr : _ticket.CategoryName)</p>
-                <p><strong>@L["CreatedAt"]:</strong> @_ticket.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
-                <p><strong>@L["UpdatedAt"]:</strong> @_ticket.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+                <h3>@(CultureHelper.IsArabic ? "بيانات التذكرة" : "Ticket Specification")</h3>
+                <div class="spec-row"><span class="spec-label">@L["Requester"]</span><span class="spec-value">@_ticket.CreatedByName (@(_ticket.CreatedByDepartment ?? "-"))</span></div>
+                <div class="spec-row"><span class="spec-label">@L["AssignedAgent"]</span><span class="spec-value">@(_ticket.AssignedToName ?? L["Unassigned"])</span></div>
+                <div class="spec-row"><span class="spec-label">@L["Category"]</span><span class="spec-value">@(CultureHelper.IsArabic ? _ticket.CategoryNameAr : _ticket.CategoryName)</span></div>
+                <div class="spec-row"><span class="spec-label">@L["CreatedAt"]</span><span class="spec-value mono">@_ticket.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></div>
+                <div class="spec-row"><span class="spec-label">@L["UpdatedAt"]</span><span class="spec-value mono">@_ticket.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></div>
                 @if (_ticket.ResponseDueAt.HasValue)
                 {
-                    <p><strong>@L["ResponseDue"]:</strong> @_ticket.ResponseDueAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+                    <div class="spec-row"><span class="spec-label">@L["ResponseDue"]</span><span class="spec-value mono">@_ticket.ResponseDueAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></div>
                 }
                 @if (_ticket.ResolutionDueAt.HasValue)
                 {
-                    <p><strong>@L["ResolutionDue"]:</strong> @_ticket.ResolutionDueAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+                    <div class="spec-row"><span class="spec-label">@L["ResolutionDue"]</span><span class="spec-value mono">@_ticket.ResolutionDueAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></div>
                 }
             </div>
 

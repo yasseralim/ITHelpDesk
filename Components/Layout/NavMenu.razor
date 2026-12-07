@@ -1,75 +1,102 @@
 @inject IStringLocalizer<SharedResource> L
 
-<div class="navmenu">
-    <FluentNavMenu Id="main-nav" Width="250" Collapsible="true" Title="@L["AppTitle"]">
-        <AuthorizeView>
-            <Authorized>
-                <FluentNavLink Href="/" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.Home())">
-                    @L["Dashboard"]
-                </FluentNavLink>
-                <FluentNavLink Href="/tickets/create" Icon="@(new Icons.Regular.Size20.AddCircle())">
-                    @L["CreateTicket"]
-                </FluentNavLink>
-                <FluentNavLink Href="/tickets/my" Icon="@(new Icons.Regular.Size20.TicketDiagonal())">
-                    @L["MyTickets"]
-                </FluentNavLink>
-            </Authorized>
-        </AuthorizeView>
+<nav class="navmenu" aria-label="@L["AppTitle"]">
+    <AuthorizeView>
+        <Authorized>
+            <div>
+                <div class="nav-section-label">@(CultureHelper.IsArabic ? "مساحة العمل" : "WORKSPACE")</div>
+                <div class="nav-list">
+                    <NavLink href="/" Match="NavLinkMatch.All" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.Home())" Color="Color.Neutral" />
+                        <span>@L["Dashboard"]</span>
+                    </NavLink>
+                    <NavLink href="/tickets/create" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.AddCircle())" Color="Color.Neutral" />
+                        <span>@L["CreateTicket"]</span>
+                    </NavLink>
+                    <NavLink href="/tickets/my" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.TicketDiagonal())" Color="Color.Neutral" />
+                        <span>@L["MyTickets"]</span>
+                    </NavLink>
+                </div>
+            </div>
+        </Authorized>
+    </AuthorizeView>
 
-        <AuthorizeView Roles="Admin,ITSupervisor,SupportAgent">
-            <Authorized>
-                <FluentDivider Style="margin: 8px 0;" />
-                <FluentNavLink Href="/support-dashboard" Icon="@(new Icons.Regular.Size20.DataTrending())">
-                    @L["SupportDashboard"]
-                </FluentNavLink>
-                <FluentNavLink Href="/tickets/all" Icon="@(new Icons.Regular.Size20.List())">
-                    @L["AllTickets"]
-                </FluentNavLink>
-            </Authorized>
-        </AuthorizeView>
+    <AuthorizeView Roles="Admin,ITSupervisor,SupportAgent">
+        <Authorized>
+            <div>
+                <div class="nav-section-label">@(CultureHelper.IsArabic ? "غرفة الدعم" : "DISPATCH")</div>
+                <div class="nav-list">
+                    <NavLink href="/support-dashboard" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.DataTrending())" Color="Color.Neutral" />
+                        <span>@L["SupportDashboard"]</span>
+                    </NavLink>
+                    <NavLink href="/tickets/all" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.List())" Color="Color.Neutral" />
+                        <span>@L["AllTickets"]</span>
+                    </NavLink>
+                    <AuthorizeView Roles="Admin,ITSupervisor" Context="sup">
+                        <Authorized>
+                            <NavLink href="/tickets/unassigned" class="nav-item-link">
+                                <FluentIcon Value="@(new Icons.Regular.Size20.PersonQuestionMark())" Color="Color.Neutral" />
+                                <span>@L["UnassignedTickets"]</span>
+                            </NavLink>
+                            <NavLink href="/support-team" class="nav-item-link">
+                                <FluentIcon Value="@(new Icons.Regular.Size20.PeopleTeam())" Color="Color.Neutral" />
+                                <span>@L["SupportTeam"]</span>
+                            </NavLink>
+                            <NavLink href="/reports" class="nav-item-link">
+                                <FluentIcon Value="@(new Icons.Regular.Size20.ChartMultiple())" Color="Color.Neutral" />
+                                <span>@L["Reports"]</span>
+                            </NavLink>
+                        </Authorized>
+                    </AuthorizeView>
+                </div>
+            </div>
+        </Authorized>
+    </AuthorizeView>
 
-        <AuthorizeView Roles="Admin,ITSupervisor">
-            <Authorized>
-                <FluentNavLink Href="/tickets/unassigned" Icon="@(new Icons.Regular.Size20.PersonQuestionMark())">
-                    @L["UnassignedTickets"]
-                </FluentNavLink>
-                <FluentNavLink Href="/support-team" Icon="@(new Icons.Regular.Size20.PeopleTeam())">
-                    @L["SupportTeam"]
-                </FluentNavLink>
-                <FluentNavLink Href="/reports" Icon="@(new Icons.Regular.Size20.ChartMultiple())">
-                    @L["Reports"]
-                </FluentNavLink>
-            </Authorized>
-        </AuthorizeView>
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <div>
+                <div class="nav-section-label">@(CultureHelper.IsArabic ? "إدارة النظام" : "ADMINISTRATION")</div>
+                <div class="nav-list">
+                    <NavLink href="/employees" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.People())" Color="Color.Neutral" />
+                        <span>@L["UsersManagement"]</span>
+                    </NavLink>
+                    <NavLink href="/departments" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.Building())" Color="Color.Neutral" />
+                        <span>@L["Departments"]</span>
+                    </NavLink>
+                    <NavLink href="/categories" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.Tag())" Color="Color.Neutral" />
+                        <span>@L["Categories"]</span>
+                    </NavLink>
+                    <NavLink href="/settings" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.Settings())" Color="Color.Neutral" />
+                        <span>@L["Settings"]</span>
+                    </NavLink>
+                </div>
+            </div>
+        </Authorized>
+    </AuthorizeView>
 
-        <AuthorizeView Roles="Admin">
-            <Authorized>
-                <FluentDivider Style="margin: 8px 0;" />
-                <FluentNavLink Href="/employees" Icon="@(new Icons.Regular.Size20.People())">
-                    @L["UsersManagement"]
-                </FluentNavLink>
-                <FluentNavLink Href="/departments" Icon="@(new Icons.Regular.Size20.Building())">
-                    @L["Departments"]
-                </FluentNavLink>
-                <FluentNavLink Href="/categories" Icon="@(new Icons.Regular.Size20.Tag())">
-                    @L["Categories"]
-                </FluentNavLink>
-                <FluentNavLink Href="/settings" Icon="@(new Icons.Regular.Size20.Settings())">
-                    @L["Settings"]
-                </FluentNavLink>
-            </Authorized>
-        </AuthorizeView>
-
-        <AuthorizeView>
-            <Authorized>
-                <FluentDivider Style="margin: 8px 0;" />
-                <FluentNavLink Href="/notifications" Icon="@(new Icons.Regular.Size20.Alert())">
-                    @L["Notifications"]
-                </FluentNavLink>
-                <FluentNavLink Href="/account/profile" Icon="@(new Icons.Regular.Size20.Person())">
-                    @L["Profile"]
-                </FluentNavLink>
-            </Authorized>
-        </AuthorizeView>
-    </FluentNavMenu>
-</div>
+    <AuthorizeView>
+        <Authorized>
+            <div style="margin-top:auto; padding-top:0.75rem; border-top:1px solid var(--rule);">
+                <div class="nav-list">
+                    <NavLink href="/notifications" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.Alert())" Color="Color.Neutral" />
+                        <span>@L["Notifications"]</span>
+                    </NavLink>
+                    <NavLink href="/account/profile" class="nav-item-link">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.Person())" Color="Color.Neutral" />
+                        <span>@L["Profile"]</span>
+                    </NavLink>
+                </div>
+            </div>
+        </Authorized>
+    </AuthorizeView>
+</nav>

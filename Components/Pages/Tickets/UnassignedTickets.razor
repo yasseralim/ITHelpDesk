@@ -47,7 +47,7 @@
                 @foreach (var t in _result.Items)
                 {
                     <tr>
-                        <td><a href="/tickets/@t.Id"><strong>@t.TicketNumber</strong></a></td>
+                        <td><a href="/tickets/@t.Id" class="ticket-id-stamp">@t.TicketNumber</a></td>
                         <td>@t.Title</td>
                         <td>@t.CreatedByName</td>
                         <td>@(CultureHelper.IsArabic ? t.CategoryNameAr : t.CategoryName)</td>
