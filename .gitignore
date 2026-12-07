@@ -40,8 +40,11 @@ artifacts/
 
 ## Runtime data, secrets, keys, and attachments (NEVER commit)
 App_Data/
+appsettings.json
+appsettings.Development.json
 appsettings.Local.json
 appsettings.*.local.json
+!appsettings.Example.json
 secrets.json
 .env
 .env.*

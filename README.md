@@ -103,7 +103,7 @@ For deeper architectural details, see [PROJECT_ARCHITECTURE.md](PROJECT_ARCHITEC
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/<YOUR_GITHUB_USERNAME>/ITHelpDesk.git
+git clone https://github.com/yasseralim/ITHelpDesk.git
 cd ITHelpDesk
 ```
 
@@ -172,14 +172,7 @@ Navigate to the HTTPS URL printed in the console (for example `https://localhost
 
 ## Screenshots
 
-> *Add screenshots of your running instance under `docs/screenshots/` and update the links below before publishing.*
-
-| View | Preview |
-|---|---|
-| Login (Arabic RTL / English LTR) | `![Login Screen](docs/screenshots/login.png)` |
-| Employee & Support Dashboard | `![Dashboard](docs/screenshots/dashboard.png)` |
-| Ticket Details & Workflow | `![Ticket Details](docs/screenshots/ticket-details.png)` |
-| Reports & Agent Performance | `![Reports](docs/screenshots/reports.png)` |
+*Screenshots are coming soon. Verified UI captures (Arabic RTL and English LTR dashboards, ticket details, and reporting views) will be added here once available.*
 
 ---
 
